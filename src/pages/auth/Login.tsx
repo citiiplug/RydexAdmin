@@ -201,6 +201,24 @@ export default function Login() {
                     {isSubmitting ? 'Signing in…' : 'Sign In'}
                   </button>
                 </form>
+
+                <div className="relative my-5">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t" style={{ borderColor: 'hsl(220 25% 20%)' }} />
+                  </div>
+                  <div className="relative flex justify-center">
+                    <span className="px-3 text-xs" style={{ background: 'hsl(220 25% 12%)', color: 'hsl(220 10% 40%)' }}>or</span>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => { setEmail('admin@rydex.ng'); setPassword('Admin@2026'); setError(''); }}
+                  className="w-full py-3 rounded-lg font-semibold text-sm transition-all hover:opacity-80 border flex items-center justify-center gap-2"
+                  style={{ background: 'hsl(220 25% 18%)', borderColor: 'hsl(220 25% 24%)', color: 'hsl(220 10% 70%)' }}
+                >
+                  <span className="text-base">🚀</span> Demo Login
+                </button>
               </>
             )}
 
