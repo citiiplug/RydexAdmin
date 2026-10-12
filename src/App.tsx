@@ -4,6 +4,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 
+import AuthGuard from "@/components/features/AuthGuard";
 import Landing from "./pages/Landing";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
@@ -28,6 +29,11 @@ import Settings from "./pages/settings/Settings";
 
 const queryClient = new QueryClient();
 
+// Wraps a page element in AuthGuard for protected routes
+const Protected = ({ element }: { element: React.ReactNode }) => (
+  <AuthGuard>{element}</AuthGuard>
+);
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
@@ -35,48 +41,51 @@ const App = () => (
       <Sonner />
       <BrowserRouter>
         <Routes>
+          {/* Public */}
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+
+          {/* Protected admin routes */}
+          <Route path="/dashboard" element={<Protected element={<Dashboard />} />} />
 
           {/* Customers */}
-          <Route path="/customers" element={<CustomerList />} />
-          <Route path="/customers/:id" element={<CustomerDetail />} />
+          <Route path="/customers" element={<Protected element={<CustomerList />} />} />
+          <Route path="/customers/:id" element={<Protected element={<CustomerDetail />} />} />
 
           {/* Providers */}
-          <Route path="/providers" element={<ProviderList />} />
-          <Route path="/providers/:id" element={<ProviderDetail />} />
-          <Route path="/providers/verification" element={<VerificationQueue />} />
+          <Route path="/providers" element={<Protected element={<ProviderList />} />} />
+          <Route path="/providers/:id" element={<Protected element={<ProviderDetail />} />} />
+          <Route path="/providers/verification" element={<Protected element={<VerificationQueue />} />} />
 
           {/* Operations */}
-          <Route path="/operations/live" element={<LiveOperations />} />
-          <Route path="/requests" element={<RequestList />} />
-          <Route path="/jobs" element={<RequestList />} />
-          <Route path="/jobs/:id" element={<JobDetail />} />
-          <Route path="/towing" element={<RequestList />} />
-          <Route path="/not-sure" element={<RequestList />} />
+          <Route path="/operations/live" element={<Protected element={<LiveOperations />} />} />
+          <Route path="/requests" element={<Protected element={<RequestList />} />} />
+          <Route path="/jobs" element={<Protected element={<RequestList />} />} />
+          <Route path="/jobs/:id" element={<Protected element={<JobDetail />} />} />
+          <Route path="/towing" element={<Protected element={<RequestList />} />} />
+          <Route path="/not-sure" element={<Protected element={<RequestList />} />} />
 
           {/* Finance */}
-          <Route path="/finance/payments" element={<Payments />} />
-          <Route path="/finance/payouts" element={<Payouts />} />
-          <Route path="/finance/refunds" element={<Refunds />} />
-          <Route path="/finance/commission" element={<Settings />} />
+          <Route path="/finance/payments" element={<Protected element={<Payments />} />} />
+          <Route path="/finance/payouts" element={<Protected element={<Payouts />} />} />
+          <Route path="/finance/refunds" element={<Protected element={<Refunds />} />} />
+          <Route path="/finance/commission" element={<Protected element={<Settings />} />} />
 
           {/* Disputes */}
-          <Route path="/disputes" element={<DisputeCenter />} />
+          <Route path="/disputes" element={<Protected element={<DisputeCenter />} />} />
 
           {/* Platform */}
-          <Route path="/vehicles" element={<CustomerList />} />
-          <Route path="/reviews" element={<CustomerList />} />
-          <Route path="/notifications" element={<Dashboard />} />
-          <Route path="/support" element={<DisputeCenter />} />
-          <Route path="/promotions" element={<Settings />} />
+          <Route path="/vehicles" element={<Protected element={<CustomerList />} />} />
+          <Route path="/reviews" element={<Protected element={<CustomerList />} />} />
+          <Route path="/notifications" element={<Protected element={<Dashboard />} />} />
+          <Route path="/support" element={<Protected element={<DisputeCenter />} />} />
+          <Route path="/promotions" element={<Protected element={<Settings />} />} />
 
           {/* Admin */}
-          <Route path="/analytics" element={<Analytics />} />
-          <Route path="/audit" element={<AuditLog />} />
-          <Route path="/admin-users" element={<AdminUsers />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path="/analytics" element={<Protected element={<Analytics />} />} />
+          <Route path="/audit" element={<Protected element={<AuditLog />} />} />
+          <Route path="/admin-users" element={<Protected element={<AdminUsers />} />} />
+          <Route path="/settings" element={<Protected element={<Settings />} />} />
 
           <Route path="*" element={<NotFound />} />
         </Routes>

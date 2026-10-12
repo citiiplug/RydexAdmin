@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, Shield, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { toast } from 'sonner';
@@ -8,10 +8,21 @@ export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const { login } = useAuth();
+
+  const { login, user, isLoading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const from = (location.state as { from?: string })?.from ?? '/dashboard';
+
+  // If already authenticated, redirect
+  useEffect(() => {
+    if (!isLoading && user) {
+      navigate(from, { replace: true });
+    }
+  }, [user, isLoading, navigate, from]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,28 +31,21 @@ export default function Login() {
       return;
     }
     setError('');
-    setIsLoading(true);
-    await new Promise((r) => setTimeout(r, 1000));
-    const success = await login(email, password);
-    setIsLoading(false);
-    if (success) {
+    setIsSubmitting(true);
+
+    const result = await login(email, password);
+    setIsSubmitting(false);
+
+    if (result.success) {
       toast.success('Welcome to RYDEX Admin Portal');
-      navigate('/dashboard');
+      navigate(from, { replace: true });
     } else {
-      setError('Invalid email or password. Please try again.');
+      setError(result.error ?? 'Sign in failed. Please try again.');
     }
   };
 
-  const handleDemoLogin = async () => {
-    setEmail('demo@rydex.ng');
-    setPassword('demo123');
-    setIsLoading(true);
-    await new Promise((r) => setTimeout(r, 800));
-    await login('demo@rydex.ng', 'demo123');
-    setIsLoading(false);
-    toast.success('Logged in with demo account');
-    navigate('/dashboard');
-  };
+  // Show loading while checking session
+  if (isLoading) return null;
 
   return (
     <div className="min-h-screen flex" style={{ background: 'hsl(var(--sidebar-background))' }}>
@@ -59,7 +63,7 @@ export default function Login() {
             </div>
             <div>
               <div className="font-black text-white text-2xl tracking-wider">RYDEX</div>
-              <div className="text-xs font-medium tracking-widest uppercase" style={{ color: 'hsl(var(--primary))' }}>Admin Portal</div>
+              <div className="text-xs font-medium tracking-widest uppercase" style={{ color: 'hsl(var(--primary))' }}>Operations Portal</div>
             </div>
           </div>
         </div>
@@ -127,16 +131,17 @@ export default function Login() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="admin@rydex.ng"
-                  className="w-full px-3 py-3 text-sm rounded-lg text-white placeholder-gray-500 focus:outline-none focus:ring-2"
+                  className="w-full px-3 py-3 text-sm rounded-lg text-white placeholder-gray-500 focus:outline-none transition-colors"
                   style={{
                     background: 'hsl(220 30% 8%)',
                     border: '1px solid hsl(220 25% 22%)',
-                    outline: 'none',
                   }}
-                  onFocus={(e) => e.target.style.borderColor = 'hsl(var(--primary))'}
-                  onBlur={(e) => e.target.style.borderColor = 'hsl(220 25% 22%)'}
+                  onFocus={(e) => (e.target.style.borderColor = 'hsl(var(--primary))')}
+                  onBlur={(e) => (e.target.style.borderColor = 'hsl(220 25% 22%)')}
+                  autoComplete="email"
                 />
               </div>
+
               <div>
                 <div className="flex items-center justify-between mb-1.5">
                   <label className="text-sm font-medium text-white">Password</label>
@@ -150,13 +155,14 @@ export default function Login() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="Enter your password"
-                    className="w-full px-3 py-3 pr-10 text-sm rounded-lg text-white placeholder-gray-500 focus:outline-none"
+                    className="w-full px-3 py-3 pr-10 text-sm rounded-lg text-white placeholder-gray-500 focus:outline-none transition-colors"
                     style={{
                       background: 'hsl(220 30% 8%)',
                       border: '1px solid hsl(220 25% 22%)',
                     }}
-                    onFocus={(e) => e.target.style.borderColor = 'hsl(var(--primary))'}
-                    onBlur={(e) => e.target.style.borderColor = 'hsl(220 25% 22%)'}
+                    onFocus={(e) => (e.target.style.borderColor = 'hsl(var(--primary))')}
+                    onBlur={(e) => (e.target.style.borderColor = 'hsl(220 25% 22%)')}
+                    autoComplete="current-password"
                   />
                   <button
                     type="button"
@@ -171,36 +177,18 @@ export default function Login() {
 
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={isSubmitting}
                 className="w-full py-3 rounded-lg font-semibold text-sm text-white transition-opacity hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2 mt-2"
                 style={{ background: 'hsl(var(--primary))' }}
               >
-                {isLoading && <Loader2 className="w-4 h-4 animate-spin" />}
-                {isLoading ? 'Signing in...' : 'Sign In'}
+                {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                {isSubmitting ? 'Signing in…' : 'Sign In'}
               </button>
             </form>
-
-            <div className="relative my-5">
-              <div className="absolute inset-0 flex items-center">
-                <div className="w-full border-t" style={{ borderColor: 'hsl(220 25% 20%)' }} />
-              </div>
-              <div className="relative flex justify-center text-xs">
-                <span className="px-3 text-gray-500" style={{ background: 'hsl(220 25% 12%)' }}>or</span>
-              </div>
-            </div>
-
-            <button
-              onClick={handleDemoLogin}
-              disabled={isLoading}
-              className="w-full py-3 rounded-lg font-medium text-sm transition-colors hover:opacity-80 disabled:opacity-50"
-              style={{ background: 'hsl(220 25% 18%)', color: 'hsl(220 10% 80%)', border: '1px solid hsl(220 25% 24%)' }}
-            >
-              Demo Login (No credentials required)
-            </button>
           </div>
 
           <p className="text-center mt-4 text-xs" style={{ color: 'hsl(220 10% 40%)' }}>
-            Authorized personnel only. All access is logged and monitored.
+            Authorised personnel only. All access is logged and monitored.
           </p>
         </div>
       </div>

@@ -1,14 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   MapPin, Zap, Clock, Star, ChevronRight,
   Wrench, Truck, HelpCircle, Phone, Menu, X,
   CheckCircle, ArrowRight, Users, Briefcase, TrendingUp,
-  ChevronDown, Plus, Minus
+  Plus, Minus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import appMockup from '@/assets/app-mockup.png';
 import providerHero from '@/assets/provider-hero.jpg';
+import serviceRepair from '@/assets/service-repair.jpg';
+import serviceTowing from '@/assets/service-towing.jpg';
+import serviceDiagnostic from '@/assets/service-diagnostic.jpg';
+import serviceEmergency from '@/assets/service-emergency.jpg';
 
 const NAV_LINKS = [
   { label: 'How It Works', href: '#how-it-works' },
@@ -17,41 +21,65 @@ const NAV_LINKS = [
   { label: 'About', href: '#about' },
 ];
 
-const STATS = [
-  { value: '12,800+', label: 'Active Customers', icon: Users },
-  { value: '3,400+', label: 'Verified Providers', icon: Briefcase },
-  { value: '93.4%', label: 'Satisfaction Rate', icon: TrendingUp },
-  { value: '21 min', label: 'Avg Arrival Time', icon: Clock },
-];
+// Animated counter hook
+function useCountUp(target: number, duration = 1800, decimals = 0, prefix = '', suffix = '') {
+  const [current, setCurrent] = useState(0);
+  const [started, setStarted] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => { if (entry.isIntersecting) setStarted(true); },
+      { threshold: 0.3 }
+    );
+    if (ref.current) observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (!started) return;
+    let startTime: number;
+    const step = (timestamp: number) => {
+      if (!startTime) startTime = timestamp;
+      const progress = Math.min((timestamp - startTime) / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setCurrent(parseFloat((eased * target).toFixed(decimals)));
+      if (progress < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }, [started, target, duration, decimals]);
+
+  return { ref, display: `${prefix}${current.toLocaleString('en', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}${suffix}` };
+}
 
 const SERVICES = [
   {
-    icon: Wrench,
+    image: serviceRepair,
     title: 'Quick Repair',
     description: 'Flat tyre, dead battery, overheating — connect with a nearby certified mechanic in minutes.',
-    color: 'from-amber-500 to-orange-500',
-    bg: 'bg-amber-50',
+    tag: 'Most Popular',
+    tagColor: 'bg-amber-500',
   },
   {
-    icon: Truck,
+    image: serviceTowing,
     title: 'Towing',
     description: 'Vehicle completely immobile? We dispatch a trusted towing provider directly to your location.',
-    color: 'from-blue-500 to-indigo-500',
-    bg: 'bg-blue-50',
+    tag: 'Fast Response',
+    tagColor: 'bg-blue-500',
   },
   {
-    icon: HelpCircle,
+    image: serviceDiagnostic,
     title: 'Not Sure?',
     description: "Describe your symptoms and share a video. Our provider will diagnose and recommend the right service.",
-    color: 'from-purple-500 to-violet-500',
-    bg: 'bg-purple-50',
+    tag: 'Expert Diagnosis',
+    tagColor: 'bg-purple-500',
   },
   {
-    icon: Zap,
+    image: serviceEmergency,
     title: 'Emergency',
     description: 'Priority dispatch for urgent situations — accidents, breakdowns on highways, and critical failures.',
-    color: 'from-red-500 to-rose-500',
-    bg: 'bg-red-50',
+    tag: 'Priority',
+    tagColor: 'bg-red-500',
   },
 ];
 
@@ -163,6 +191,26 @@ const TESTIMONIALS = [
   },
 ];
 
+// Animated stat component
+function AnimatedStat({ value, label, icon: Icon }: { value: string; label: string; icon: React.ComponentType<{ className?: string }> }) {
+  // Parse out numeric + suffix from strings like "12,800+", "3,400+", "93.4%", "21 min"
+  const numMatch = value.replace(/,/g, '').match(/^([\d.]+)(.*)/);
+  const numericTarget = numMatch ? parseFloat(numMatch[1]) : 0;
+  const suffix = numMatch ? numMatch[2] : '';
+  const decimals = numericTarget % 1 !== 0 ? 1 : 0;
+
+  const { ref, display } = useCountUp(numericTarget, 1800, decimals, '', suffix);
+
+  return (
+    <div ref={ref}>
+      <div className="text-2xl font-black text-white tabular-nums">{display}</div>
+      <div className="text-xs text-white/40 font-medium flex items-center gap-1 mt-0.5">
+        <Icon className="w-3 h-3" />{label}
+      </div>
+    </div>
+  );
+}
+
 export default function Landing() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -206,7 +254,6 @@ export default function Landing() {
           {/* Desktop Nav */}
           <div className="hidden md:flex items-center gap-8">
             {[...NAV_LINKS, { label: 'FAQ', href: '#faq' }].map((link) => (
-
               <button
                 key={link.label}
                 onClick={() => scrollTo(link.href)}
@@ -223,7 +270,7 @@ export default function Landing() {
               onClick={() => navigate('/login')}
               className="text-amber-400 hover:text-amber-300 text-sm font-semibold transition-colors border border-amber-500/30 hover:border-amber-400/60 px-4 py-2 rounded-lg"
             >
-              Admin Portal
+              Sign In
             </button>
             <button
               onClick={() => scrollTo('#download')}
@@ -246,7 +293,6 @@ export default function Landing() {
         {menuOpen && (
           <div className="md:hidden bg-[#0d1117]/98 border-t border-white/10 px-6 py-4 space-y-4">
             {[...NAV_LINKS, { label: 'FAQ', href: '#faq' }].map((link) => (
-
               <button
                 key={link.label}
                 onClick={() => scrollTo(link.href)}
@@ -257,7 +303,7 @@ export default function Landing() {
             ))}
             <div className="pt-3 border-t border-white/10 flex flex-col gap-3">
               <button onClick={() => navigate('/login')} className="text-amber-400 text-sm font-semibold text-left">
-                Admin Portal →
+                Sign In →
               </button>
               <button onClick={() => scrollTo('#download')} className="bg-amber-500 text-white text-sm font-bold px-4 py-2.5 rounded-lg w-full">
                 Download App
@@ -318,14 +364,12 @@ export default function Landing() {
               </button>
             </div>
 
-            {/* Stats row */}
+            {/* Animated Stats row */}
             <div className="flex flex-wrap gap-6">
-              {STATS.map((stat) => (
-                <div key={stat.label}>
-                  <div className="text-2xl font-black text-white">{stat.value}</div>
-                  <div className="text-xs text-white/40 font-medium">{stat.label}</div>
-                </div>
-              ))}
+              <AnimatedStat value="12800+" label="Active Customers" icon={Users} />
+              <AnimatedStat value="3400+" label="Verified Providers" icon={Briefcase} />
+              <AnimatedStat value="93.4%" label="Satisfaction Rate" icon={TrendingUp} />
+              <AnimatedStat value="21 min" label="Avg Arrival Time" icon={Clock} />
             </div>
           </div>
 
@@ -413,17 +457,28 @@ export default function Landing() {
             {SERVICES.map((service) => (
               <div
                 key={service.title}
-                className="bg-white rounded-2xl p-8 border border-gray-100 hover:border-amber-200 hover:shadow-lg transition-all group"
+                className="bg-white rounded-2xl overflow-hidden border border-gray-100 hover:border-amber-200 hover:shadow-xl transition-all group"
               >
-                <div className={cn('w-14 h-14 rounded-2xl flex items-center justify-center mb-5', service.bg)}>
-                  <service.icon className="w-7 h-7"
-                    style={{ color: service.color.includes('amber') ? '#F59E0B' : service.color.includes('blue') ? '#3B82F6' : service.color.includes('purple') ? '#8B5CF6' : '#EF4444' }}
+                {/* Image */}
+                <div className="relative h-48 overflow-hidden">
+                  <img
+                    src={service.image}
+                    alt={service.title}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
                   />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                  {/* Tag */}
+                  <span className={cn('absolute top-3 left-3 text-[10px] font-bold text-white px-2.5 py-1 rounded-full', service.tagColor)}>
+                    {service.tag}
+                  </span>
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">{service.title}</h3>
-                <p className="text-gray-500 leading-relaxed">{service.description}</p>
-                <div className="mt-5 flex items-center gap-1 text-amber-600 text-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
-                  Learn more <ArrowRight className="w-4 h-4" />
+                {/* Content */}
+                <div className="p-6">
+                  <h3 className="text-xl font-bold text-gray-900 mb-2">{service.title}</h3>
+                  <p className="text-gray-500 leading-relaxed text-sm">{service.description}</p>
+                  <div className="mt-4 flex items-center gap-1 text-amber-600 text-sm font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
+                    Learn more <ArrowRight className="w-4 h-4" />
+                  </div>
                 </div>
               </div>
             ))}
@@ -524,7 +579,7 @@ export default function Landing() {
                   </button>
                   {isOpen && (
                     <div className="px-6 pb-6">
-                      <div className="pl-0 border-t border-amber-100 pt-4">
+                      <div className="border-t border-amber-100 pt-4">
                         <p className="text-gray-600 leading-relaxed text-[15px]">{faq.answer}</p>
                       </div>
                     </div>
@@ -670,14 +725,6 @@ export default function Landing() {
                   <span className="text-white/40 hover:text-white/70 text-sm cursor-pointer transition-colors">{item}</span>
                 </li>
               ))}
-              <li>
-                <button
-                  onClick={() => navigate('/login')}
-                  className="text-amber-400/70 hover:text-amber-400 text-sm transition-colors flex items-center gap-1"
-                >
-                  Admin Portal <ChevronRight className="w-3 h-3" />
-                </button>
-              </li>
             </ul>
           </div>
         </div>
