@@ -9,6 +9,7 @@ import Landing from "./pages/Landing";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import Login from "./pages/auth/Login";
+import ResetPassword from "./pages/auth/ResetPassword";
 import Dashboard from "./pages/Dashboard";
 import CustomerList from "./pages/customers/CustomerList";
 import CustomerDetail from "./pages/customers/CustomerDetail";
@@ -29,7 +30,6 @@ import Settings from "./pages/settings/Settings";
 
 const queryClient = new QueryClient();
 
-// Wraps a page element in AuthGuard for protected routes
 const Protected = ({ element }: { element: React.ReactNode }) => (
   <AuthGuard>{element}</AuthGuard>
 );
@@ -44,6 +44,7 @@ const App = () => (
           {/* Public */}
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
 
           {/* Protected admin routes */}
           <Route path="/dashboard" element={<Protected element={<Dashboard />} />} />

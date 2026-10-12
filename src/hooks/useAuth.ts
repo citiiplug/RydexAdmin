@@ -23,9 +23,32 @@ async function fetchAdminRecord(userId: string): Promise<AdminUserRecord | null>
     .eq('id', userId)
     .eq('is_active', true)
     .single();
-
   if (error || !data) return null;
   return data as AdminUserRecord;
+}
+
+async function recordLoginActivity(adminId: string, adminName: string, adminRole: string) {
+  // Get approximate IP from a public API (best-effort, non-blocking)
+  let ip = '';
+  try {
+    const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(3000) });
+    const json = await res.json();
+    ip = json.ip ?? '';
+  } catch {
+    ip = 'unknown';
+  }
+
+  await supabase.from('audit_logs').insert({
+    admin_id: adminId,
+    admin_name: adminName,
+    admin_role: adminRole,
+    action: 'ADMIN_LOGIN',
+    entity: 'admin_users',
+    entity_id: adminId,
+    details: `Successful sign-in to RYDEX Admin Portal`,
+    ip_address: ip,
+    outcome: 'success',
+  });
 }
 
 export function useAuth() {
@@ -34,7 +57,6 @@ export function useAuth() {
   useEffect(() => {
     let mounted = true;
 
-    // Check existing session on mount
     supabase.auth.getSession().then(async ({ data: { session } }) => {
       if (!mounted) return;
       if (session?.user) {
@@ -59,31 +81,29 @@ export function useAuth() {
       }
     });
 
-    // Listen for auth state changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       if (!mounted) return;
 
       if (event === 'SIGNED_IN' && session?.user) {
         const adminRecord = await fetchAdminRecord(session.user.id);
-        setState({
-          user: adminRecord
-            ? {
-                id: adminRecord.id,
-                name: adminRecord.name,
-                email: adminRecord.email,
-                role: adminRecord.role,
-                is_active: adminRecord.is_active,
-                avatar: session.user.user_metadata?.avatar_url,
-              }
-            : null,
-          isLoading: false,
-        });
+        if (mounted) {
+          setState({
+            user: adminRecord
+              ? {
+                  id: adminRecord.id,
+                  name: adminRecord.name,
+                  email: adminRecord.email,
+                  role: adminRecord.role,
+                  is_active: adminRecord.is_active,
+                  avatar: session.user.user_metadata?.avatar_url,
+                }
+              : null,
+            isLoading: false,
+          });
+        }
       } else if (event === 'SIGNED_OUT') {
-        setState({ user: null, isLoading: false });
+        if (mounted) setState({ user: null, isLoading: false });
       } else if (event === 'TOKEN_REFRESHED' && session?.user) {
-        // Re-fetch admin record on token refresh
         const adminRecord = await fetchAdminRecord(session.user.id);
         if (mounted && adminRecord) {
           setState((prev) => ({
@@ -108,34 +128,42 @@ export function useAuth() {
 
   const login = useCallback(async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
-      return { success: false, error: error.message };
-    }
-    if (!data.user) {
-      return { success: false, error: 'Login failed. Please try again.' };
-    }
+    if (error) return { success: false, error: error.message };
+    if (!data.user) return { success: false, error: 'Login failed. Please try again.' };
 
-    // Verify this user is an active admin
     const adminRecord = await fetchAdminRecord(data.user.id);
     if (!adminRecord) {
-      // Sign them out — not an admin
       await supabase.auth.signOut();
       return { success: false, error: 'Access denied. This account is not authorised to access the admin portal.' };
     }
 
-    // Update last_login timestamp
-    await supabase
-      .from('admin_users')
-      .update({ last_login: new Date().toISOString() })
-      .eq('id', data.user.id);
+    // Update last_login + record audit log (non-blocking)
+    Promise.all([
+      supabase.from('admin_users').update({ last_login: new Date().toISOString() }).eq('id', data.user.id),
+      recordLoginActivity(adminRecord.id, adminRecord.name, adminRecord.role),
+    ]).catch(console.error);
 
     return { success: true };
   }, []);
 
   const logout = useCallback(async () => {
+    // Log the logout action
+    const currentUser = state.user;
+    if (currentUser) {
+      await supabase.from('audit_logs').insert({
+        admin_id: currentUser.id,
+        admin_name: currentUser.name,
+        admin_role: currentUser.role,
+        action: 'ADMIN_LOGOUT',
+        entity: 'admin_users',
+        entity_id: currentUser.id,
+        details: 'Admin signed out of RYDEX Admin Portal',
+        outcome: 'success',
+      }).catch(console.error);
+    }
     await supabase.auth.signOut();
     setState({ user: null, isLoading: false });
-  }, []);
+  }, [state.user]);
 
   const hasPermission = useCallback(
     (action: string): boolean => {
@@ -156,11 +184,5 @@ export function useAuth() {
     [state.user]
   );
 
-  return {
-    user: state.user,
-    isLoading: state.isLoading,
-    login,
-    logout,
-    hasPermission,
-  };
+  return { user: state.user, isLoading: state.isLoading, login, logout, hasPermission };
 }
