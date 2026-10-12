@@ -28,27 +28,37 @@ export default function KPICard({
 }: KPICardProps) {
   return (
     <div className={cn(
-      'kpi-card',
+      'kpi-card flex flex-col',
       emphasis && 'border-primary/30 bg-primary/5',
       alert && 'border-destructive/30 bg-destructive/5'
     )}>
-      <div className="flex items-start justify-between mb-3">
-        <div className="flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</p>
-        </div>
-        <div className={cn('w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0', iconBg ?? 'bg-muted')}>
-          <Icon className={cn('w-5 h-5', iconColor ?? 'text-muted-foreground')} />
+      {/* Header row: title + icon */}
+      <div className="flex items-start justify-between gap-2 mb-3">
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground leading-tight flex-1 min-w-0 break-words">
+          {title}
+        </p>
+        <div className={cn(
+          'w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0',
+          iconBg ?? 'bg-muted'
+        )}>
+          <Icon className={cn('w-4.5 h-4.5', iconColor ?? 'text-muted-foreground')} style={{ width: 18, height: 18 }} />
         </div>
       </div>
-      <div className={cn('text-2xl font-bold', emphasis ? 'text-primary' : alert ? 'text-destructive' : 'text-foreground')}>
+      {/* Value */}
+      <div className={cn(
+        'text-2xl font-bold leading-none truncate',
+        emphasis ? 'text-primary' : alert ? 'text-destructive' : 'text-foreground'
+      )}>
         {value}
       </div>
+      {/* Subtitle */}
       {subtitle && (
-        <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>
+        <p className="text-[11px] text-muted-foreground mt-1.5 leading-tight">{subtitle}</p>
       )}
+      {/* Change */}
       {change && (
         <p className={cn(
-          'text-xs font-medium mt-1',
+          'text-[11px] font-medium mt-1.5 leading-tight',
           changeType === 'positive' && 'text-green-600',
           changeType === 'negative' && 'text-red-600',
           changeType === 'neutral' && 'text-muted-foreground',

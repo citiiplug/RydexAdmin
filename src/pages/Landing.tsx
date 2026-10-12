@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  MapPin, Zap, Shield, Clock, Star, ChevronRight,
+  MapPin, Zap, Clock, Star, ChevronRight,
   Wrench, Truck, HelpCircle, Phone, Menu, X,
-  CheckCircle, ArrowRight, Users, Briefcase, TrendingUp
+  CheckCircle, ArrowRight, Users, Briefcase, TrendingUp,
+  ChevronDown, Plus, Minus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import appMockup from '@/assets/app-mockup.png';
@@ -86,6 +87,61 @@ const PROVIDER_BENEFITS = [
   'Fast settlements directly to your bank account',
 ];
 
+const FAQ_ITEMS = [
+  {
+    category: 'Pricing',
+    question: 'How much does RYDEX cost to use?',
+    answer: 'RYDEX is completely free to download and use. You only pay for the automotive service you receive. All pricing is transparent — you see the full quote before approving any work. There are no hidden fees, subscription charges, or call-out fees from RYDEX. The service provider sets the cost; RYDEX facilitates the transaction securely.',
+  },
+  {
+    category: 'Pricing',
+    question: 'How is the service price determined?',
+    answer: 'The service provider submits a diagnosis and quote directly through the RYDEX app. You review the full breakdown — labour, spare parts, and any additional charges — before approving. RYDEX never modifies a provider\'s quote. You are always in control. If you disagree with a quote, you may decline and request a different provider.',
+  },
+  {
+    category: 'Provider Verification',
+    question: 'How does RYDEX verify service providers?',
+    answer: 'Every provider goes through a multi-step verification process before being listed on RYDEX. This includes identity verification (government-issued ID), business registration (CAC), professional certifications, and bank account verification. Our operations team reviews every application manually. Providers receive a Verified Provider badge only after all documents are confirmed. Unverified providers cannot receive customer jobs.',
+  },
+  {
+    category: 'Provider Verification',
+    question: 'Can I choose my own provider?',
+    answer: 'RYDEX matches you with the nearest verified provider for your specific problem. You can view the provider\'s profile — including their specialties, rating, completed jobs, and reviews — before they arrive. If you are not comfortable proceeding, you may cancel before work begins.',
+  },
+  {
+    category: 'Payment Security',
+    question: 'Is my payment secure on RYDEX?',
+    answer: 'Yes. All payments on RYDEX are processed through a secure, verified payment arrangement. Your payment is held securely until you confirm that the service has been completed to your satisfaction. The provider receives their payout only after you confirm the job is done. RYDEX never asks for cash payments directly to providers outside the app.',
+  },
+  {
+    category: 'Payment Security',
+    question: 'What payment methods are accepted?',
+    answer: 'RYDEX currently supports card payments (Visa, Mastercard), bank transfers, and popular Nigerian payment gateways. All payment methods are processed through our secure in-app payment system. We do not store your full card details on our servers. Payment security is a top priority for RYDEX.',
+  },
+  {
+    category: 'Service Availability',
+    question: 'Where is RYDEX available?',
+    answer: 'RYDEX is currently available across major Nigerian cities including Lagos, Abuja, Port Harcourt, Enugu, Ibadan, Benin City, Kano, Kaduna, Asaba, and Warri. We are actively expanding to additional cities and states. Provider availability varies by location and time of day. You will be notified if no providers are available in your area.',
+  },
+  {
+    category: 'Service Availability',
+    question: 'Is RYDEX available 24 hours a day?',
+    answer: 'RYDEX operates around the clock. However, provider availability in your area may vary at night or in less-serviced locations. Emergency requests receive priority dispatch at all times. In areas with lower provider density, response times may be longer during off-peak hours. We are continuously growing our provider network to improve coverage.',
+  },
+  {
+    category: 'Customer Satisfaction',
+    question: 'What if I am not satisfied with the service?',
+    answer: 'Your satisfaction is protected on RYDEX. Before your payment is released to the provider, you must confirm that the job is complete and satisfactory. If you are not satisfied, you can raise a dispute directly through the app. Our operations team will review the case — including the diagnosis, quote, and provider work — and determine the appropriate resolution, which may include a partial or full refund, corrective work, or provider payout adjustment.',
+  },
+  {
+    category: 'Customer Satisfaction',
+    question: 'What happens if the problem reoccurs after the repair?',
+    answer: 'If the same problem recurs shortly after a RYDEX service, you should raise a complaint through the app immediately. RYDEX will investigate whether the original work was completed correctly. Providers are accountable for their work quality on the platform. Repeated poor workmanship complaints result in account review and potential suspension of the provider.',
+  },
+];
+
+const FAQ_CATEGORIES = ['All', 'Pricing', 'Provider Verification', 'Payment Security', 'Service Availability', 'Customer Satisfaction'];
+
 const TESTIMONIALS = [
   {
     name: 'Adaeze O.',
@@ -111,6 +167,8 @@ export default function Landing() {
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [faqCategory, setFaqCategory] = useState('All');
+  const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
@@ -123,6 +181,10 @@ export default function Landing() {
     const el = document.querySelector(href);
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
+
+  const filteredFaqs = FAQ_ITEMS.filter(
+    (f) => faqCategory === 'All' || f.category === faqCategory
+  );
 
   return (
     <div className="min-h-screen bg-white font-sans overflow-x-hidden">
@@ -143,7 +205,8 @@ export default function Landing() {
 
           {/* Desktop Nav */}
           <div className="hidden md:flex items-center gap-8">
-            {NAV_LINKS.map((link) => (
+            {[...NAV_LINKS, { label: 'FAQ', href: '#faq' }].map((link) => (
+
               <button
                 key={link.label}
                 onClick={() => scrollTo(link.href)}
@@ -182,7 +245,8 @@ export default function Landing() {
         {/* Mobile Dropdown */}
         {menuOpen && (
           <div className="md:hidden bg-[#0d1117]/98 border-t border-white/10 px-6 py-4 space-y-4">
-            {NAV_LINKS.map((link) => (
+            {[...NAV_LINKS, { label: 'FAQ', href: '#faq' }].map((link) => (
+
               <button
                 key={link.label}
                 onClick={() => scrollTo(link.href)}
@@ -397,6 +461,94 @@ export default function Landing() {
                 </div>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── FAQ ── */}
+      <section id="faq" className="py-24 bg-gray-50">
+        <div className="max-w-4xl mx-auto px-6">
+          <div className="text-center mb-12">
+            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 mb-4">
+              <span className="text-amber-600 text-xs font-bold uppercase tracking-wide">Frequently Asked Questions</span>
+            </div>
+            <h2 className="text-4xl font-black text-gray-900 mb-4">Everything You Need to Know</h2>
+            <p className="text-gray-500 text-lg max-w-xl mx-auto">
+              Got questions about RYDEX? We have answers to the most common ones right here.
+            </p>
+          </div>
+
+          {/* Category Filter */}
+          <div className="flex flex-wrap justify-center gap-2 mb-10">
+            {FAQ_CATEGORIES.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => { setFaqCategory(cat); setOpenFaq(null); }}
+                className={`px-4 py-2 rounded-full text-sm font-semibold transition-all ${
+                  faqCategory === cat
+                    ? 'bg-amber-500 text-white shadow-md shadow-amber-200'
+                    : 'bg-white text-gray-600 border border-gray-200 hover:border-amber-300 hover:text-amber-600'
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
+
+          {/* Accordion */}
+          <div className="space-y-3">
+            {filteredFaqs.map((faq, i) => {
+              const isOpen = openFaq === i;
+              return (
+                <div
+                  key={i}
+                  className={`bg-white rounded-2xl border-2 transition-all duration-200 overflow-hidden ${
+                    isOpen ? 'border-amber-300 shadow-md shadow-amber-50' : 'border-gray-100 hover:border-gray-200'
+                  }`}
+                >
+                  <button
+                    className="w-full flex items-center justify-between px-6 py-5 text-left gap-4"
+                    onClick={() => setOpenFaq(isOpen ? null : i)}
+                  >
+                    <div className="flex items-start gap-3 flex-1">
+                      <span className="inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700 flex-shrink-0 mt-0.5">
+                        {faq.category}
+                      </span>
+                      <span className="font-semibold text-gray-900 text-base leading-snug">{faq.question}</span>
+                    </div>
+                    <div className={`flex-shrink-0 w-8 h-8 rounded-full flex items-center justify-center transition-colors ${
+                      isOpen ? 'bg-amber-500 text-white' : 'bg-gray-100 text-gray-500'
+                    }`}>
+                      {isOpen ? <Minus className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                    </div>
+                  </button>
+                  {isOpen && (
+                    <div className="px-6 pb-6">
+                      <div className="pl-0 border-t border-amber-100 pt-4">
+                        <p className="text-gray-600 leading-relaxed text-[15px]">{faq.answer}</p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Still have questions */}
+          <div className="mt-12 text-center bg-white rounded-2xl border-2 border-dashed border-amber-200 p-8">
+            <div className="w-12 h-12 rounded-2xl bg-amber-100 flex items-center justify-center mx-auto mb-4">
+              <HelpCircle className="w-6 h-6 text-amber-600" />
+            </div>
+            <h3 className="text-xl font-bold text-gray-900 mb-2">Still have questions?</h3>
+            <p className="text-gray-500 text-sm mb-5 max-w-xs mx-auto">Our support team is available around the clock to help with anything not covered here.</p>
+            <div className="flex flex-col sm:flex-row gap-3 justify-center">
+              <a href="mailto:support@rydex.ng" className="inline-flex items-center justify-center gap-2 bg-amber-500 hover:bg-amber-400 text-white font-bold px-6 py-3 rounded-xl text-sm transition-all">
+                <Phone className="w-4 h-4" /> Contact Support
+              </a>
+              <button onClick={() => scrollTo('#download')} className="inline-flex items-center justify-center gap-2 border-2 border-gray-200 hover:border-amber-300 text-gray-700 hover:text-amber-600 font-semibold px-6 py-3 rounded-xl text-sm transition-all">
+                Download the App
+              </button>
+            </div>
           </div>
         </div>
       </section>

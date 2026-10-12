@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { Radio, MapPin, Wrench, Car, AlertTriangle, CheckCircle, Clock, RefreshCw, Filter } from 'lucide-react';
+import { Radio, MapPin, Wrench, Car, RefreshCw } from 'lucide-react';
 import AdminLayout from '@/components/layout/AdminLayout';
+import liveMapImg from '@/assets/live-map.jpg';
 import { MOCK_REQUESTS, MOCK_PROVIDERS } from '@/data/mockData';
 import { cn } from '@/lib/utils';
 
@@ -75,45 +76,52 @@ export default function LiveOperations() {
                 ))}
               </div>
             </div>
-            {/* Placeholder Map */}
-            <div className="flex-1 relative" style={{ background: '#e8f4f8', minHeight: 420 }}>
-              {/* Simulated map overlay */}
-              <div className="absolute inset-0 flex items-center justify-center">
-                <div className="text-center">
-                  <div className="w-16 h-16 rounded-full bg-white shadow-lg flex items-center justify-center mx-auto mb-4">
-                    <MapPin className="w-8 h-8 text-primary" />
-                  </div>
-                  <p className="text-lg font-semibold text-gray-600">Interactive Map</p>
-                  <p className="text-sm text-gray-500 mt-1">Live map with provider and job locations</p>
-                  <p className="text-xs text-gray-400 mt-1">Requires Supabase backend + Google Maps/Mapbox integration</p>
-                </div>
-              </div>
-              {/* Fake map pins */}
+            {/* Live Map Image with overlaid pins */}
+            <div className="flex-1 relative overflow-hidden" style={{ minHeight: 420 }}>
+              <img
+                src={liveMapImg}
+                alt="Live Operations Map — Lagos, Nigeria"
+                className="absolute inset-0 w-full h-full object-cover"
+              />
+              {/* Dark overlay for readability */}
+              <div className="absolute inset-0" style={{ background: 'rgba(10,15,25,0.35)' }} />
+              {/* Live pins */}
               {[
-                { top: '20%', left: '30%', type: 'provider', label: 'John O.', online: true },
-                { top: '35%', left: '55%', type: 'job', label: 'RXD-10501', status: 'in_progress' },
-                { top: '50%', left: '40%', type: 'provider', label: 'Emeka N.', online: true },
-                { top: '60%', left: '65%', type: 'job', label: 'RXD-10502', status: 'en_route' },
-                { top: '25%', left: '70%', type: 'provider', label: 'Chike O.', online: true },
-                { top: '70%', left: '25%', type: 'job', label: 'RXD-10503', status: 'matching' },
+                { top: '18%', left: '28%', type: 'provider', label: 'John O.', status: 'available' },
+                { top: '32%', left: '52%', type: 'job', label: 'RXD-10501', status: 'in_progress' },
+                { top: '48%', left: '38%', type: 'provider', label: 'Emeka N.', status: 'busy' },
+                { top: '58%', left: '62%', type: 'job', label: 'RXD-10502', status: 'en_route' },
+                { top: '22%', left: '68%', type: 'provider', label: 'Chike O.', status: 'available' },
+                { top: '68%', left: '22%', type: 'job', label: 'RXD-10503', status: 'matching' },
+                { top: '75%', left: '55%', type: 'provider', label: 'Kemi A.', status: 'busy' },
+                { top: '42%', left: '75%', type: 'job', label: 'RXD-10504', status: 'in_progress' },
               ].map((pin, i) => (
                 <div
                   key={i}
-                  className="absolute transform -translate-x-1/2 -translate-y-1/2"
+                  className="absolute transform -translate-x-1/2 -translate-y-1/2 z-10"
                   style={{ top: pin.top, left: pin.left }}
                 >
                   <div className={cn(
-                    'flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-bold text-white shadow-lg cursor-pointer hover:scale-105 transition-transform',
-                    pin.type === 'provider' ? 'bg-green-600' :
-                    (pin as any).status === 'in_progress' ? 'bg-orange-500' :
-                    (pin as any).status === 'en_route' ? 'bg-amber-500' :
-                    'bg-purple-500'
+                    'flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-bold text-white shadow-xl cursor-pointer hover:scale-110 transition-transform border border-white/20 backdrop-blur-sm',
+                    pin.type === 'provider' && pin.status === 'available' ? 'bg-green-600/90' :
+                    pin.type === 'provider' && pin.status === 'busy' ? 'bg-orange-500/90' :
+                    pin.status === 'in_progress' ? 'bg-orange-500/90' :
+                    pin.status === 'en_route' ? 'bg-amber-500/90' :
+                    'bg-purple-500/90'
                   )}>
                     {pin.type === 'provider' ? <Wrench className="w-3 h-3" /> : <Car className="w-3 h-3" />}
-                    {pin.label}
+                    <span>{pin.label}</span>
                   </div>
+                  {/* Pulse ring for active jobs */}
+                  {pin.type === 'job' && (
+                    <div className="absolute inset-0 rounded-full animate-ping opacity-30"
+                      style={{ background: pin.status === 'in_progress' ? '#F97316' : pin.status === 'en_route' ? '#F59E0B' : '#8B5CF6' }}
+                    />
+                  )}
                 </div>
               ))}
+              {/* Map attribution */}
+              <div className="absolute bottom-2 right-3 text-[10px] text-white/40 z-10">Lagos, Nigeria</div>
             </div>
             <div className="p-3 border-t border-border bg-muted/30 flex flex-wrap gap-4 text-xs">
               <div className="flex items-center gap-1.5"><div className="w-3 h-3 rounded-full bg-green-600" /> Provider (Available)</div>
