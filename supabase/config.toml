@@ -1,0 +1,8 @@
+project_id = "axdzpemhvtnshjivczeu"
+
+# Public endpoints (no Supabase JWT). Everything else verifies the admin token in code.
+[functions.api-docs]
+verify_jwt = false
+
+[functions.payment-webhook]
+verify_jwt = false

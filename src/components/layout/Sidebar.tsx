@@ -5,7 +5,7 @@ import {
   FileText, Briefcase, Truck, HelpCircle, AlertTriangle,
   CreditCard, Wallet, RefreshCw, Percent, Car, Star, Bell,
   Tag, UserCog, ScrollText, Settings, ChevronLeft, ChevronRight,
-  Headphones
+  Headphones, BookOpen
 } from 'lucide-react';
 import { NAVIGATION } from '@/constants/navigation';
 import { cn } from '@/lib/utils';
@@ -15,7 +15,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   FileText, Briefcase, Truck, HelpCircle, AlertTriangle,
   CreditCard, Wallet, RefreshCw, Percent, Car, Star, Bell,
   Tag, UserCog, ScrollText, Settings,
-  HeadphonesIcon: Headphones,
+  HeadphonesIcon: Headphones, BookOpen,
 };
 
 interface SidebarProps {

@@ -1,0 +1,157 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "RYDEX Admin API",
+    "version": "1.0.0",
+    "description": "Supabase Edge Functions powering the RYDEX Admin Portal.\n\n**Auth:** every endpoint (except `payment-webhook` and `api-docs`) requires `Authorization: Bearer <admin access token>` of an **active admin** whose role is allowed. `super_admin` is always allowed.\n\n**Money:** amounts ending in `_minor` are integers in minor units (kobo).\n\n**Errors:** all errors return `{ \"error\": string, \"details\"?: any }`."
+  },
+  "servers": [{ "url": "https://axdzpemhvtnshjivczeu.supabase.co/functions/v1", "description": "Production" }],
+  "tags": [
+    { "name": "Admin" }, { "name": "Users" }, { "name": "Providers" }, { "name": "Operations" },
+    { "name": "Finance" }, { "name": "Platform" }, { "name": "Webhooks" }, { "name": "Meta" }
+  ],
+  "security": [{ "bearerAuth": [] }],
+  "paths": {
+    "/create-admin": {
+      "post": {
+        "tags": ["Admin"], "summary": "Create an admin account", "description": "Roles: **super_admin**. Creates the auth user and `admin_users` row (rolls back on failure).",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CreateAdminRequest" } } } },
+        "responses": { "200": { "description": "Created", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/AdminUser" } } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/admin-users": {
+      "post": {
+        "tags": ["Admin"], "summary": "Manage an admin account", "description": "Roles: **super_admin**. Cannot target yourself, and the last active super admin cannot be demoted, deactivated or deleted.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AdminUsersRequest" }, "examples": {
+          "role": { "summary": "Change role", "value": { "action": "update_role", "id": "2df2df18-1c4a-47f3-ba06-ba84c8f5a5cb", "role": "finance_admin" } },
+          "active": { "summary": "Deactivate", "value": { "action": "set_active", "id": "2df2df18-1c4a-47f3-ba06-ba84c8f5a5cb", "is_active": false } }
+        } } } },
+        "responses": { "200": { "$ref": "#/components/responses/Ok" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/account-status": {
+      "post": {
+        "tags": ["Users"], "summary": "Suspend, reactivate or flag a customer/provider", "description": "Roles: verification_admin, support_admin, operations_admin. Suspension also bans sign-in at the auth layer.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountStatusRequest" } } } },
+        "responses": { "200": { "$ref": "#/components/responses/Ok" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/provider-verification": {
+      "get": {
+        "tags": ["Providers"], "summary": "Verification queue", "description": "Roles: verification_admin, operations_admin. Providers with their documents, oldest first.",
+        "parameters": [
+          { "name": "status", "in": "query", "schema": { "$ref": "#/components/schemas/VerificationStatus" } },
+          { "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Offset" }
+        ],
+        "responses": { "200": { "description": "Page of providers", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Page" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "post": {
+        "tags": ["Providers"], "summary": "Decide on a provider's verification", "description": "Roles: verification_admin, operations_admin. `notes` is required for `reject` and `request_update`. The provider is notified.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VerificationDecisionRequest" } } } },
+        "responses": { "200": { "$ref": "#/components/responses/Ok" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/assign-provider": {
+      "post": {
+        "tags": ["Operations"], "summary": "Assign, reassign or cancel a service request", "description": "Roles: operations_admin. The provider must be verified and active. Writes a `request_events` entry and notifies the customer/provider.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AssignProviderRequest" } } } },
+        "responses": { "200": { "$ref": "#/components/responses/Ok" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "409": { "$ref": "#/components/responses/Conflict" } }
+      }
+    },
+    "/process-refund": {
+      "get": {
+        "tags": ["Finance"], "summary": "List refunds", "description": "Roles: finance_admin.",
+        "parameters": [{ "name": "status", "in": "query", "schema": { "type": "string", "enum": ["requested", "approved", "rejected", "processing", "processed", "failed"] } }, { "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Offset" }],
+        "responses": { "200": { "description": "Page of refunds", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Page" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "post": {
+        "tags": ["Finance"], "summary": "Approve or reject a refund", "description": "Roles: finance_admin. Provide `refund_id` (customer request) **or** `payment_id` (admin-initiated). Approval is capped at the payment amount across all refunds and calls the gateway when configured.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/RefundDecisionRequest" } } } },
+        "responses": { "200": { "$ref": "#/components/responses/Ok" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "409": { "$ref": "#/components/responses/Conflict" }, "502": { "description": "Gateway failure" } }
+      }
+    },
+    "/process-payout": {
+      "get": {
+        "tags": ["Finance"], "summary": "List payouts", "description": "Roles: finance_admin. Account numbers are masked.",
+        "parameters": [{ "name": "status", "in": "query", "schema": { "type": "string", "enum": ["pending", "approved", "processing", "paid", "failed", "rejected"] } }, { "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Offset" }],
+        "responses": { "200": { "description": "Page of payouts", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Page" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      },
+      "post": {
+        "tags": ["Finance"], "summary": "Approve, reject or settle a payout", "description": "Roles: finance_admin. Rejected/failed payouts return the reserved funds to the provider wallet.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PayoutDecisionRequest" } } } },
+        "responses": { "200": { "$ref": "#/components/responses/Ok" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "409": { "$ref": "#/components/responses/Conflict" }, "502": { "description": "Gateway failure" } }
+      }
+    },
+    "/send-notification": {
+      "post": {
+        "tags": ["Platform"], "summary": "Send in-app + push notifications", "description": "Roles: content_admin, support_admin. Respects `user_settings` opt-outs (except transactional `service` messages to explicit users). Push via Expo.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/SendNotificationRequest" } } } },
+        "responses": { "200": { "description": "Sent", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "type": "object", "properties": { "broadcast_id": { "type": "string", "format": "uuid" }, "recipients": { "type": "integer" }, "skipped_opt_out": { "type": "integer" }, "push_sent": { "type": "integer" } } } } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/platform-settings": {
+      "get": {
+        "tags": ["Platform"], "summary": "Read platform settings", "description": "Any active admin.",
+        "responses": { "200": { "description": "Key → value map", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/Settings" } } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" } }
+      },
+      "put": {
+        "tags": ["Platform"], "summary": "Update platform settings", "description": "Roles: super_admin, finance_admin. Unknown keys are rejected; every change is audit-logged with old → new values.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["settings"], "properties": { "settings": { "$ref": "#/components/schemas/Settings" } } } } } },
+        "responses": { "200": { "$ref": "#/components/responses/Ok" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/dashboard-stats": {
+      "get": {
+        "tags": ["Platform"], "summary": "Dashboard KPIs", "description": "Any active admin. Customer counts exclude admin and provider accounts. Amounts are in major units.",
+        "responses": { "200": { "description": "KPIs", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/DashboardKPI" } } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/payment-webhook": {
+      "post": {
+        "tags": ["Webhooks"], "summary": "Paystack webhook receiver", "description": "**Public.** Authenticated by the `x-paystack-signature` HMAC-SHA512 header. Idempotent: duplicate events are acknowledged and ignored. Handles `charge.success|failed`, `transfer.success|failed|reversed`, `refund.processed|failed`.",
+        "security": [],
+        "parameters": [{ "name": "x-paystack-signature", "in": "header", "required": true, "schema": { "type": "string" } }],
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "properties": { "event": { "type": "string", "example": "charge.success" }, "data": { "type": "object" } } } } } },
+        "responses": { "200": { "description": "Acknowledged" }, "401": { "description": "Invalid signature" }, "500": { "description": "Processing failed (gateway will retry)" } }
+      }
+    },
+    "/api-docs": {
+      "get": {
+        "tags": ["Meta"], "summary": "This OpenAPI document", "security": [],
+        "responses": { "200": { "description": "OpenAPI 3 JSON" } }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": { "bearerAuth": { "type": "http", "scheme": "bearer", "bearerFormat": "JWT", "description": "Supabase access token of an active admin" } },
+    "parameters": {
+      "Limit": { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 25 } },
+      "Offset": { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0, "default": 0 } }
+    },
+    "responses": {
+      "Ok": { "description": "Success", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "type": "object" } } } } } },
+      "BadRequest": { "description": "Validation error", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Unauthorized": { "description": "Missing/invalid token", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Forbidden": { "description": "Not an active admin, or role not allowed", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "NotFound": { "description": "Resource not found", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } },
+      "Conflict": { "description": "State conflict (e.g. already processed)", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } } }
+    },
+    "schemas": {
+      "Error": { "type": "object", "required": ["error"], "properties": { "error": { "type": "string" }, "details": {} } },
+      "Page": { "type": "object", "properties": { "data": { "type": "array", "items": { "type": "object" } }, "total": { "type": "integer" }, "limit": { "type": "integer" }, "offset": { "type": "integer" } } },
+      "AdminRole": { "type": "string", "enum": ["super_admin", "operations_admin", "verification_admin", "finance_admin", "support_admin", "content_admin", "analytics_admin"] },
+      "VerificationStatus": { "type": "string", "enum": ["pending", "under_review", "verified", "rejected", "requires_update"] },
+      "AdminUser": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "name": { "type": "string" }, "email": { "type": "string", "format": "email" }, "role": { "$ref": "#/components/schemas/AdminRole" }, "is_active": { "type": "boolean" }, "last_login": { "type": "string", "format": "date-time", "nullable": true }, "created_at": { "type": "string", "format": "date-time" } } },
+      "CreateAdminRequest": { "type": "object", "required": ["name", "email", "password", "role"], "properties": { "name": { "type": "string" }, "email": { "type": "string", "format": "email" }, "password": { "type": "string", "minLength": 8 }, "role": { "$ref": "#/components/schemas/AdminRole" } } },
+      "AdminUsersRequest": { "type": "object", "required": ["action", "id"], "properties": { "action": { "type": "string", "enum": ["update_role", "set_active", "send_reset", "delete"] }, "id": { "type": "string", "format": "uuid" }, "role": { "$ref": "#/components/schemas/AdminRole" }, "is_active": { "type": "boolean" }, "redirect_to": { "type": "string", "format": "uri" } } },
+      "AccountStatusRequest": { "type": "object", "required": ["target", "action", "id"], "properties": { "target": { "type": "string", "enum": ["customer", "provider"] }, "action": { "type": "string", "enum": ["suspend", "reactivate", "flag"] }, "id": { "type": "string", "format": "uuid" }, "reason": { "type": "string", "maxLength": 2000, "description": "Required unless action is reactivate" } } },
+      "VerificationDecisionRequest": { "type": "object", "required": ["provider_id", "decision"], "properties": { "provider_id": { "type": "string", "format": "uuid" }, "decision": { "type": "string", "enum": ["start_review", "approve", "reject", "request_update"] }, "notes": { "type": "string", "maxLength": 2000 } } },
+      "AssignProviderRequest": { "type": "object", "required": ["request_id", "action"], "properties": { "request_id": { "type": "string", "format": "uuid" }, "action": { "type": "string", "enum": ["assign", "reassign", "cancel"] }, "provider_id": { "type": "string", "format": "uuid", "description": "Required for assign/reassign" }, "reason": { "type": "string", "maxLength": 500, "description": "Required for cancel" } } },
+      "RefundDecisionRequest": { "type": "object", "required": ["decision"], "properties": { "decision": { "type": "string", "enum": ["approve", "reject"] }, "refund_id": { "type": "string", "format": "uuid" }, "payment_id": { "type": "string", "format": "uuid" }, "amount_minor": { "type": "integer", "minimum": 1, "description": "Admin-initiated only; defaults to full payment" }, "reason": { "type": "string", "maxLength": 500 }, "notes": { "type": "string", "description": "Required for reject" } } },
+      "PayoutDecisionRequest": { "type": "object", "required": ["payout_id", "decision"], "properties": { "payout_id": { "type": "string", "format": "uuid" }, "decision": { "type": "string", "enum": ["approve", "reject", "mark_paid", "mark_failed"] }, "reason": { "type": "string", "maxLength": 500, "description": "Required for reject/mark_failed" }, "gateway_reference": { "type": "string", "maxLength": 200 } } },
+      "SendNotificationRequest": { "type": "object", "required": ["audience", "title", "body"], "properties": { "audience": { "type": "string", "enum": ["user", "all_customers", "all_providers"] }, "user_ids": { "type": "array", "items": { "type": "string", "format": "uuid" }, "maxItems": 500, "description": "Required when audience is user" }, "category": { "type": "string", "enum": ["service", "chat", "marketing"], "default": "service" }, "title": { "type": "string", "maxLength": 120 }, "body": { "type": "string", "maxLength": 500 }, "request_id": { "type": "string", "format": "uuid" }, "push": { "type": "boolean", "default": true } } },
+      "Settings": { "type": "object", "properties": { "commission_rate_percent": { "type": "number", "minimum": 0, "maximum": 100, "example": 10 }, "towing_commission_rate_percent": { "type": "number", "minimum": 0, "maximum": 100, "example": 8 }, "diagnosis_fee_minor": { "type": "integer", "example": 500000 }, "auto_approve_refund_below_minor": { "type": "integer", "example": 1000000 }, "currency": { "type": "string", "example": "NGN" } } },
+      "DashboardKPI": { "type": "object", "properties": { "totalCustomers": { "type": "integer" }, "pendingCustomers": { "type": "integer" }, "totalProviders": { "type": "integer" }, "pendingProviders": { "type": "integer" }, "onlineProviders": { "type": "integer" }, "activeRequests": { "type": "integer" }, "activeJobs": { "type": "integer" }, "completedToday": { "type": "integer" }, "cancelledToday": { "type": "integer" }, "revenueToday": { "type": "number" }, "revenueMonth": { "type": "number" }, "pendingDisputes": { "type": "integer" }, "pendingRefunds": { "type": "integer" }, "providerPayouts": { "type": "number" } } }
+    }
+  }
+}

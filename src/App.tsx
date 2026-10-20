@@ -27,6 +27,7 @@ import Analytics from "./pages/analytics/Analytics";
 import AuditLog from "./pages/audit/AuditLog";
 import AdminUsers from "./pages/admin/AdminUsers";
 import Settings from "./pages/settings/Settings";
+import ApiDocs from "./pages/docs/ApiDocs";
 
 const queryClient = new QueryClient();
 
@@ -45,6 +46,8 @@ const App = () => (
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/docs" element={<ApiDocs />} />
+          <Route path="/api-docs" element={<ApiDocs />} />
 
           {/* Protected admin routes */}
           <Route path="/dashboard" element={<Protected element={<Dashboard />} />} />

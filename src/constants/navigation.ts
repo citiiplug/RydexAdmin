@@ -64,6 +64,7 @@ export const NAVIGATION: NavGroup[] = [
       { label: 'Admin Users', path: '/admin-users', icon: 'UserCog', roles: ['super_admin'] },
       { label: 'Audit Log', path: '/audit', icon: 'ScrollText' },
       { label: 'Settings', path: '/settings', icon: 'Settings', roles: ['super_admin'] },
+      { label: 'API Docs', path: '/api-docs', icon: 'BookOpen', roles: ['super_admin'] },
     ],
   },
 ];
