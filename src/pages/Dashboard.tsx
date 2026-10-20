@@ -9,7 +9,8 @@ import {
 } from 'recharts';
 import AdminLayout from '@/components/layout/AdminLayout';
 import KPICard from '@/components/features/dashboard/KPICard';
-import { MOCK_KPI, revenueChartData, serviceTypeData, satisfactionData, formatCurrency, MOCK_REQUESTS } from '@/data/mockData';
+import { useDashboardStats } from '@/hooks/useDashboardStats';
+import { formatCurrency } from '@/data/mockData';
 import { cn } from '@/lib/utils';
 
 const statusColors: Record<string, string> = {
@@ -35,28 +36,58 @@ const statusLabels: Record<string, string> = {
 };
 
 export default function Dashboard() {
-  const kpi = MOCK_KPI;
+  const {
+    kpi,
+    revenueData,
+    serviceTypes,
+    satisfaction,
+    availability,
+    liveRequests,
+    changes,
+    isLoading,
+    isLiveConnected,
+    refetch,
+  } = useDashboardStats();
+
+  const formatChange = (item?: { value: number; pct: number | null }, fallbackText: string = '') => {
+    if (!item || item.pct === null) return fallbackText;
+    const sign = item.pct >= 0 ? '+' : '';
+    return `${sign}${item.pct}% vs prev`;
+  };
 
   return (
     <AdminLayout>
       <div className="page-header">
         <div>
           <h1 className="page-title">Dashboard</h1>
-          <p className="page-subtitle">RYDEX Operations Overview — Tue, 6 Oct 2026</p>
+          <p className="page-subtitle">
+            RYDEX Operations Overview — {new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+          </p>
         </div>
         <div className="flex items-center gap-2">
+          <button
+            onClick={() => refetch()}
+            disabled={isLoading}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 transition-colors"
+            title="Refresh dashboard stats"
+          >
+            <RefreshCw className={cn('w-3.5 h-3.5', isLoading && 'animate-spin')} />
+            Refresh
+          </button>
           <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-green-50 border border-green-200">
             <div className="live-dot" />
-            <span className="text-xs font-semibold text-green-700">Live</span>
+            <span className="text-xs font-semibold text-green-700">
+              {isLiveConnected ? 'Live DB' : 'Demo'}
+            </span>
           </div>
         </div>
       </div>
 
       {/* KPI Grid */}
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4 mb-6">
-        <KPICard title="Total Customers" value={kpi.totalCustomers.toLocaleString()} subtitle="Platform users" change="+284 this month" changeType="positive" icon={Users} iconBg="bg-blue-100" iconColor="text-blue-600" />
+        <KPICard title="Total Customers" value={kpi.totalCustomers.toLocaleString()} subtitle="Platform users" change={formatChange(changes.newCustomersMonth, "+284 this month")} changeType="positive" icon={Users} iconBg="bg-blue-100" iconColor="text-blue-600" />
         <KPICard title="Pending Approvals" value={kpi.pendingCustomers} subtitle="Customers" alert={kpi.pendingCustomers > 100} icon={ShieldCheck} iconBg="bg-amber-100" iconColor="text-amber-600" />
-        <KPICard title="Total Providers" value={kpi.totalProviders.toLocaleString()} subtitle="Service providers" change="+47 this month" changeType="positive" icon={Wrench} iconBg="bg-purple-100" iconColor="text-purple-600" />
+        <KPICard title="Total Providers" value={kpi.totalProviders.toLocaleString()} subtitle="Service providers" change={formatChange(changes.newProvidersMonth, "+47 this month")} changeType="positive" icon={Wrench} iconBg="bg-purple-100" iconColor="text-purple-600" />
         <KPICard title="Pending Verification" value={kpi.pendingProviders} subtitle="Providers" alert={kpi.pendingProviders > 50} icon={ShieldCheck} iconBg="bg-orange-100" iconColor="text-orange-600" />
         <KPICard title="Online Providers" value={kpi.onlineProviders} subtitle="Available now" emphasis icon={Radio} iconBg="bg-green-100" iconColor="text-green-600" />
         <KPICard title="Active Requests" value={kpi.activeRequests} subtitle="Live jobs" icon={Activity} iconBg="bg-primary/10" iconColor="text-primary" />
@@ -64,10 +95,10 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
-        <KPICard title="Completed Today" value={kpi.completedToday} change="+12% vs yesterday" changeType="positive" icon={CheckCircle} iconBg="bg-green-100" iconColor="text-green-600" />
-        <KPICard title="Cancelled Today" value={kpi.cancelledToday} change="-3% vs yesterday" changeType="positive" icon={XCircle} iconBg="bg-red-100" iconColor="text-red-600" />
-        <KPICard title="Revenue Today" value={formatCurrency(kpi.revenueToday)} change="+8% vs yesterday" changeType="positive" emphasis icon={DollarSign} iconBg="bg-primary/10" iconColor="text-primary" />
-        <KPICard title="Revenue (Month)" value={formatCurrency(kpi.revenueMonth)} change="+18% vs last month" changeType="positive" icon={TrendingUp} iconBg="bg-green-100" iconColor="text-green-600" />
+        <KPICard title="Completed Today" value={kpi.completedToday} change={formatChange(changes.completedToday, "+12% vs yesterday")} changeType="positive" icon={CheckCircle} iconBg="bg-green-100" iconColor="text-green-600" />
+        <KPICard title="Cancelled Today" value={kpi.cancelledToday} change={formatChange(changes.cancelledToday, "-3% vs yesterday")} changeType="positive" icon={XCircle} iconBg="bg-red-100" iconColor="text-red-600" />
+        <KPICard title="Revenue Today" value={formatCurrency(kpi.revenueToday)} change={formatChange(changes.revenueToday, "+8% vs yesterday")} changeType="positive" emphasis icon={DollarSign} iconBg="bg-primary/10" iconColor="text-primary" />
+        <KPICard title="Revenue (Month)" value={formatCurrency(kpi.revenueMonth)} change={formatChange(changes.revenueMonth, "+18% vs last month")} changeType="positive" icon={TrendingUp} iconBg="bg-green-100" iconColor="text-green-600" />
         <KPICard title="Pending Disputes" value={kpi.pendingDisputes} subtitle="Requires review" alert={kpi.pendingDisputes > 20} icon={AlertTriangle} iconBg="bg-red-100" iconColor="text-red-600" />
         <KPICard title="Pending Refunds" value={kpi.pendingRefunds} subtitle="Awaiting action" alert={kpi.pendingRefunds > 10} icon={RefreshCw} iconBg="bg-orange-100" iconColor="text-orange-600" />
       </div>
@@ -84,7 +115,7 @@ export default function Dashboard() {
           </div>
           <div className="p-6">
             <ResponsiveContainer width="100%" height={220}>
-              <AreaChart data={revenueChartData}>
+              <AreaChart data={revenueData}>
                 <defs>
                   <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="5%" stopColor="#F59E0B" stopOpacity={0.3} />
@@ -109,8 +140,8 @@ export default function Dashboard() {
           <div className="p-6">
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
-                <Pie data={serviceTypeData} cx="50%" cy="50%" outerRadius={70} dataKey="value" label={({ name, value }) => `${value}%`} labelLine={false}>
-                  {serviceTypeData.map((entry, index) => (
+                <Pie data={serviceTypes} cx="50%" cy="50%" outerRadius={70} dataKey="value" label={({ name, value }) => `${value}%`} labelLine={false}>
+                  {serviceTypes.map((entry, index) => (
                     <Cell key={index} fill={entry.color} />
                   ))}
                 </Pie>
@@ -118,7 +149,7 @@ export default function Dashboard() {
               </PieChart>
             </ResponsiveContainer>
             <div className="space-y-2 mt-2">
-              {serviceTypeData.map((item) => (
+              {serviceTypes.map((item) => (
                 <div key={item.name} className="flex items-center justify-between text-xs">
                   <div className="flex items-center gap-2">
                     <div className="w-3 h-3 rounded-full" style={{ background: item.color }} />
@@ -145,7 +176,7 @@ export default function Dashboard() {
           </div>
           <div className="p-6">
             <ResponsiveContainer width="100%" height={180}>
-              <BarChart data={satisfactionData}>
+              <BarChart data={satisfaction}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
                 <XAxis dataKey="week" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} domain={[80, 100]} />
@@ -182,7 +213,7 @@ export default function Dashboard() {
                 </tr>
               </thead>
               <tbody>
-                {MOCK_REQUESTS.slice(0, 5).map((req) => (
+                {liveRequests.slice(0, 5).map((req) => (
                   <tr key={req.id} className="cursor-pointer">
                     <td className="font-mono text-xs font-semibold text-primary">{req.id}</td>
                     <td className="font-medium text-sm">{req.customerName}</td>
@@ -214,10 +245,10 @@ export default function Dashboard() {
       {/* Provider Availability */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         {[
-          { label: 'Available', count: 521, color: 'bg-green-500', bg: 'bg-green-50 border-green-200' },
-          { label: 'Busy / On Job', count: 371, color: 'bg-amber-500', bg: 'bg-amber-50 border-amber-200' },
-          { label: 'Offline', count: 2529, color: 'bg-gray-400', bg: 'bg-gray-50 border-gray-200' },
-          { label: 'Suspended', count: 10, color: 'bg-red-500', bg: 'bg-red-50 border-red-200' },
+          { label: 'Available', count: availability.available, color: 'bg-green-500', bg: 'bg-green-50 border-green-200' },
+          { label: 'Busy / On Job', count: availability.busy, color: 'bg-amber-500', bg: 'bg-amber-50 border-amber-200' },
+          { label: 'Offline', count: availability.offline, color: 'bg-gray-400', bg: 'bg-gray-50 border-gray-200' },
+          { label: 'Suspended', count: availability.suspended, color: 'bg-red-500', bg: 'bg-red-50 border-red-200' },
         ].map((item) => (
           <div key={item.label} className={cn('rounded-xl p-4 border flex items-center gap-4', item.bg)}>
             <div className={cn('w-3 h-3 rounded-full flex-shrink-0', item.color)} />

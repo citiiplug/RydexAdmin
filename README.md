@@ -1,61 +1,94 @@
-# Welcome to your OnSpace project
+# RYDEX Admin Portal
 
-## How can I edit this code?
+**Last Updated:** 20 October 2026
 
-There are several ways of editing your application.
+Operations and platform management portal for RYDEX — the on-demand roadside assistance and vehicle service marketplace.
 
-**Use OnSpace**
+---
 
-Simply visit the [OnSpace Project]() and start prompting.
+## Quick Start
 
-Changes made via OnSpace will be committed automatically to this repo.
+### 1. Prerequisites
+- Node.js (v18+) & npm
 
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in OnSpace.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
-
+### 2. Installation
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+npm install
+```
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+### 3. Environment Configuration
+Ensure your `.env` contains the Supabase connection parameters:
+```env
+VITE_SUPABASE_URL=https://<your-project-id>.supabase.co
+VITE_SUPABASE_ANON_KEY=<your-anon-key>
+SUPABASE_SERVICE_ROLE_KEY=<your-service-role-key>
+SUPABASE_PROJECT_ID=<your-project-id>
+SUPABASE_ACCESS_TOKEN=<your-supabase-cli-token>
+```
 
-# Step 3: Install the necessary dependencies.
-npm i
+### 4. Seed Default Admin Users
+To provision admin accounts in Supabase Auth and `public.admin_users`, run:
+```sh
+npm run seed:admin
+```
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
+This provisions two admin accounts:
+
+| Account | Email | Password | Role | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| **Demo Admin** | `admin@rydex.ng` | `Admin@2026` | `super_admin` | Pre-filled by the **🚀 Demo Login** button on the login screen |
+| **Test Admin** | `test.admin@rydex.test` | `Admin@2026` | `super_admin` | Secondary test admin account |
+
+### 5. Start Development Server
+```sh
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+---
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Available Scripts
 
-**Use GitHub Codespaces**
+| Command | Description |
+| :--- | :--- |
+| `npm run dev` | Starts Vite local development server with HMR |
+| `npm run build` | Compiles production TypeScript bundle |
+| `npm run seed:admin` | Seeds/resets default admin users in Supabase (`scripts/seed-admin.js`) |
+| `npm run build:docs` | Generates Swagger / OpenAPI documentation HTML (`scripts/build-docs.js`) |
+| `npm run lint` | Runs ESLint |
+| `npm run preview` | Previews the production build locally |
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+---
 
-## What technologies are used for this project?
+## Architecture & Key Components
 
-This project is built with:
+### 1. Admin Authentication & Role Enforcement
+- **Auth Guard:** Protected routes verify session and query `public.admin_users` to confirm the user has an active admin record.
+- **Roles:** `super_admin`, `operations_admin`, `verification_admin`, `finance_admin`, `support_admin`, `content_admin`, `analytics_admin`.
+- **Audit Logs:** All admin sign-ins, logouts, and operational actions are logged to `public.audit_logs`.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+### 2. Dashboard KPIs & Server Aggregations
+All heavy KPI and chart computations run directly inside PostgreSQL via SECURITY DEFINER functions in `supabase/migrations/20261020000000_admin_dashboard_kpis.sql`:
+- `public.admin_dashboard_kpis(p_tz)` — Headline metrics, GMV, platform fees, pending queues, and period comparison deltas.
+- `public.admin_revenue_series(p_months, p_tz)` — Monthly GMV, fees, and job volume for the Revenue & Jobs chart.
+- `public.admin_service_type_breakdown(p_days)` — Service type breakdown percentages.
+- `public.admin_satisfaction_weekly(p_weeks, p_tz)` — Weekly customer ratings and dispute rates.
+- `public.admin_provider_availability()` — Available, busy, offline, and suspended provider counts.
 
-## How can I deploy this project?
+The frontend consumes these via the custom hook `src/hooks/useDashboardStats.ts`, which auto-refreshes data and provides seamless fallback to demo data if the database instance is unseeded.
 
-Simply open [OnSpace]() and click on Share -> Publish.
+### 3. Edge Functions & OpenAPI Docs
+Backend edge functions are located in `supabase/functions/`:
+- `dashboard-stats` — Returns unified dashboard payload (KPIs, series, live requests).
+- `create-admin` & `admin-users` — Admin management and role assignment.
+- `provider-verification` — Provider document verification workflow.
+- `process-payout` & `process-refund` — Finance & dispute resolution.
+- `platform-settings` — Dynamic platform commission and fee settings.
+- `payment-webhook` — Paystack webhook handling.
+- `send-notification` — User & broadcast notifications.
+
+View interactive API documentation at `/docs` or open `public/pretty-swag.html`.
+
+---
+
+## Recent Updates
+For a full breakdown of recent fixes and features, see [CHANGELOG.md](./CHANGELOG.md) (Updated: 20 October 2026).

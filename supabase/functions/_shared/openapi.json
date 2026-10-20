@@ -102,8 +102,15 @@
     },
     "/dashboard-stats": {
       "get": {
-        "tags": ["Platform"], "summary": "Dashboard KPIs", "description": "Any active admin. Customer counts exclude admin and provider accounts. Amounts are in major units.",
-        "responses": { "200": { "description": "KPIs", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/DashboardKPI" } } } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+        "tags": ["Platform"], "summary": "Dashboard KPIs, charts and live data", "description": "Any active admin. Customer counts exclude admin and provider accounts. Amounts are in major units. Aggregation runs in Postgres RPCs (`admin_dashboard_kpis`, `admin_revenue_series`, `admin_service_type_breakdown`, `admin_satisfaction_weekly`, `admin_provider_availability`). `changes.*.pct` is null when there is no baseline.",
+        "parameters": [
+          { "name": "months", "in": "query", "schema": { "type": "integer", "default": 7, "minimum": 1, "maximum": 24 }, "description": "Revenue series length" },
+          { "name": "weeks", "in": "query", "schema": { "type": "integer", "default": 6, "minimum": 1, "maximum": 52 }, "description": "Satisfaction series length" },
+          { "name": "days", "in": "query", "schema": { "type": "integer", "default": 30, "minimum": 1, "maximum": 365 }, "description": "Service-type window" },
+          { "name": "live", "in": "query", "schema": { "type": "integer", "default": 5, "minimum": 0, "maximum": 50 }, "description": "Live requests to return" },
+          { "name": "tz", "in": "query", "schema": { "type": "string", "default": "Africa/Lagos" }, "description": "IANA timezone for day/week/month boundaries" }
+        ],
+        "responses": { "200": { "description": "Dashboard payload", "content": { "application/json": { "schema": { "type": "object", "properties": { "data": { "$ref": "#/components/schemas/DashboardStats" } } } } } }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
       }
     },
     "/payment-webhook": {
@@ -151,7 +158,22 @@
       "PayoutDecisionRequest": { "type": "object", "required": ["payout_id", "decision"], "properties": { "payout_id": { "type": "string", "format": "uuid" }, "decision": { "type": "string", "enum": ["approve", "reject", "mark_paid", "mark_failed"] }, "reason": { "type": "string", "maxLength": 500, "description": "Required for reject/mark_failed" }, "gateway_reference": { "type": "string", "maxLength": 200 } } },
       "SendNotificationRequest": { "type": "object", "required": ["audience", "title", "body"], "properties": { "audience": { "type": "string", "enum": ["user", "all_customers", "all_providers"] }, "user_ids": { "type": "array", "items": { "type": "string", "format": "uuid" }, "maxItems": 500, "description": "Required when audience is user" }, "category": { "type": "string", "enum": ["service", "chat", "marketing"], "default": "service" }, "title": { "type": "string", "maxLength": 120 }, "body": { "type": "string", "maxLength": 500 }, "request_id": { "type": "string", "format": "uuid" }, "push": { "type": "boolean", "default": true } } },
       "Settings": { "type": "object", "properties": { "commission_rate_percent": { "type": "number", "minimum": 0, "maximum": 100, "example": 10 }, "towing_commission_rate_percent": { "type": "number", "minimum": 0, "maximum": 100, "example": 8 }, "diagnosis_fee_minor": { "type": "integer", "example": 500000 }, "auto_approve_refund_below_minor": { "type": "integer", "example": 1000000 }, "currency": { "type": "string", "example": "NGN" } } },
-      "DashboardKPI": { "type": "object", "properties": { "totalCustomers": { "type": "integer" }, "pendingCustomers": { "type": "integer" }, "totalProviders": { "type": "integer" }, "pendingProviders": { "type": "integer" }, "onlineProviders": { "type": "integer" }, "activeRequests": { "type": "integer" }, "activeJobs": { "type": "integer" }, "completedToday": { "type": "integer" }, "cancelledToday": { "type": "integer" }, "revenueToday": { "type": "number" }, "revenueMonth": { "type": "number" }, "pendingDisputes": { "type": "integer" }, "pendingRefunds": { "type": "integer" }, "providerPayouts": { "type": "number" } } }
+      "DashboardKPI": { "type": "object", "properties": { "totalCustomers": { "type": "integer" }, "pendingCustomers": { "type": "integer" }, "totalProviders": { "type": "integer" }, "pendingProviders": { "type": "integer" }, "onlineProviders": { "type": "integer" }, "activeRequests": { "type": "integer" }, "activeJobs": { "type": "integer" }, "completedToday": { "type": "integer" }, "cancelledToday": { "type": "integer" }, "revenueToday": { "type": "number" }, "revenueMonth": { "type": "number" }, "pendingDisputes": { "type": "integer" }, "pendingRefunds": { "type": "integer" }, "providerPayouts": { "type": "number" } } },
+      "Change": { "type": "object", "properties": { "value": { "type": "number" }, "pct": { "type": "number", "nullable": true } } },
+      "DashboardStats": { "type": "object", "properties": {
+        "kpi": { "$ref": "#/components/schemas/DashboardKPI" },
+        "extra": { "type": "object", "properties": { "suspendedCustomers": { "type": "integer" }, "unassignedRequests": { "type": "integer" }, "avgAcceptMinutesToday": { "type": "number", "nullable": true }, "platformFeeToday": { "type": "number" }, "platformFeeMonth": { "type": "number" }, "pendingRefundsAmount": { "type": "number" }, "openTickets": { "type": "integer" } } },
+        "changes": { "type": "object", "properties": { "newCustomersMonth": { "$ref": "#/components/schemas/Change" }, "newProvidersMonth": { "$ref": "#/components/schemas/Change" }, "completedToday": { "$ref": "#/components/schemas/Change" }, "cancelledToday": { "$ref": "#/components/schemas/Change" }, "revenueToday": { "$ref": "#/components/schemas/Change" }, "revenueMonth": { "$ref": "#/components/schemas/Change" } } },
+        "charts": { "type": "object", "properties": {
+          "revenue": { "type": "array", "items": { "type": "object", "properties": { "month": { "type": "string" }, "monthStart": { "type": "string", "format": "date" }, "revenue": { "type": "number" }, "platformFee": { "type": "number" }, "jobs": { "type": "integer" } } } },
+          "serviceTypes": { "type": "array", "items": { "type": "object", "properties": { "type": { "type": "string" }, "requests": { "type": "integer" }, "percent": { "type": "number" } } } },
+          "satisfaction": { "type": "array", "items": { "type": "object", "properties": { "week": { "type": "string" }, "weekStart": { "type": "string", "format": "date" }, "rated": { "type": "integer" }, "avgRating": { "type": "number", "nullable": true }, "satisfied": { "type": "number", "nullable": true }, "completed": { "type": "integer" }, "disputes": { "type": "integer" }, "disputed": { "type": "number", "nullable": true } } } }
+        } },
+        "providerAvailability": { "type": "object", "properties": { "available": { "type": "integer" }, "busy": { "type": "integer" }, "offline": { "type": "integer" }, "suspended": { "type": "integer" } } },
+        "liveRequests": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "customerName": { "type": "string" }, "serviceType": { "type": "string" }, "problem": { "type": "string" }, "location": { "type": "string" }, "providerName": { "type": "string", "nullable": true }, "status": { "type": "string" }, "createdAt": { "type": "string", "format": "date-time" } } } },
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "timezone": { "type": "string" }
+      } }
     }
   }
 }
