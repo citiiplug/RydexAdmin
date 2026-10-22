@@ -10,30 +10,8 @@ import {
 import AdminLayout from '@/components/layout/AdminLayout';
 import KPICard from '@/components/features/dashboard/KPICard';
 import { useDashboardStats } from '@/hooks/useDashboardStats';
-import { formatCurrency } from '@/data/mockData';
-import { cn } from '@/lib/utils';
-
-const statusColors: Record<string, string> = {
-  new: 'bg-blue-100 text-blue-700',
-  matching: 'bg-purple-100 text-purple-700',
-  en_route: 'bg-amber-100 text-amber-700',
-  in_progress: 'bg-orange-100 text-orange-700',
-  completed: 'bg-green-100 text-green-700',
-  cancelled: 'bg-red-100 text-red-700',
-  disputed: 'bg-red-100 text-red-700',
-  accepted: 'bg-teal-100 text-teal-700',
-  arrived: 'bg-indigo-100 text-indigo-700',
-  awaiting_approval: 'bg-yellow-100 text-yellow-700',
-  diagnosing: 'bg-cyan-100 text-cyan-700',
-};
-
-const statusLabels: Record<string, string> = {
-  new: 'New', matching: 'Matching', en_route: 'En Route',
-  in_progress: 'In Progress', completed: 'Completed', cancelled: 'Cancelled',
-  disputed: 'Disputed', accepted: 'Accepted', arrived: 'Arrived',
-  awaiting_approval: 'Awaiting Approval', diagnosing: 'Diagnosing',
-  provider_found: 'Provider Found',
-};
+import { formatCurrency, cn, formatStatusLabel } from '@/lib/utils';
+import { REQUEST_STATUS_CONFIG, SERVICE_TYPE_CONFIG } from '@/lib/constants';
 
 export default function Dashboard() {
   const {
@@ -218,20 +196,15 @@ export default function Dashboard() {
                     <td className="font-mono text-xs font-semibold text-primary">{req.id}</td>
                     <td className="font-medium text-sm">{req.customerName}</td>
                     <td>
-                      <span className={cn('status-badge',
-                        req.serviceType === 'quick_repair' && 'bg-amber-100 text-amber-700',
-                        req.serviceType === 'towing' && 'bg-blue-100 text-blue-700',
-                        req.serviceType === 'not_sure' && 'bg-purple-100 text-purple-700',
-                        req.serviceType === 'emergency' && 'bg-red-100 text-red-700',
-                      )}>
-                        {req.serviceType === 'quick_repair' ? 'Repair' : req.serviceType === 'not_sure' ? 'Not Sure' : req.serviceType.charAt(0).toUpperCase() + req.serviceType.slice(1)}
+                      <span className={cn('status-badge', SERVICE_TYPE_CONFIG[req.serviceType]?.className ?? 'bg-amber-100 text-amber-700')}>
+                        {SERVICE_TYPE_CONFIG[req.serviceType]?.label ?? formatStatusLabel(req.serviceType)}
                       </span>
                     </td>
                     <td className="text-xs text-muted-foreground max-w-[200px] truncate">{req.problem}</td>
                     <td className="text-sm">{req.providerName ?? <span className="text-muted-foreground text-xs italic">Unassigned</span>}</td>
                     <td>
-                      <span className={cn('status-badge', statusColors[req.status] ?? 'bg-gray-100 text-gray-700')}>
-                        {statusLabels[req.status] ?? req.status}
+                      <span className={cn('status-badge', REQUEST_STATUS_CONFIG[req.status]?.className ?? 'bg-gray-100 text-gray-700')}>
+                        {REQUEST_STATUS_CONFIG[req.status]?.label ?? formatStatusLabel(req.status)}
                       </span>
                     </td>
                   </tr>

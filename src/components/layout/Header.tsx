@@ -4,19 +4,13 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { cn } from '@/lib/utils';
 
+import { ADMIN_ROLE_LABELS } from '@/lib/constants';
+
 interface HeaderProps {
   sidebarCollapsed: boolean;
 }
 
-const roleLabels: Record<string, string> = {
-  super_admin: 'Super Admin',
-  operations_admin: 'Operations Admin',
-  verification_admin: 'Verification Admin',
-  finance_admin: 'Finance Admin',
-  support_admin: 'Support Admin',
-  content_admin: 'Content Admin',
-  analytics_admin: 'Analytics Admin',
-};
+const roleLabels = ADMIN_ROLE_LABELS as Record<string, string>;
 
 export default function Header({ sidebarCollapsed }: HeaderProps) {
   const { user, logout } = useAuth();

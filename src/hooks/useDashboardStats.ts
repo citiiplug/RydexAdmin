@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
 import { supabase } from '@/lib/supabase';
-import type { DashboardKPI } from '@/types';
+import { formatStatusLabel } from '@/lib/utils';
+import { SERVICE_TYPE_CONFIG } from '@/lib/constants';
+import type { DashboardKPI, ServiceType } from '@/types';
 import {
   MOCK_KPI,
   revenueChartData as fallbackRevenueData,
@@ -25,13 +27,6 @@ export interface ProviderAvailability {
   suspended: number;
 }
 
-const serviceColors: Record<string, string> = {
-  quick_repair: '#F59E0B',
-  towing: '#3B82F6',
-  diagnostics: '#10B981',
-  emergency: '#EF4444',
-  not_sure: '#8B5CF6',
-};
 
 export function useDashboardStats() {
   const [kpi, setKpi] = useState<DashboardKPI>(MOCK_KPI);
@@ -90,9 +85,9 @@ export function useDashboardStats() {
         if (d.charts?.serviceTypes && Array.isArray(d.charts.serviceTypes) && d.charts.serviceTypes.length > 0) {
           setServiceTypes(
             d.charts.serviceTypes.map((r: any) => ({
-              name: r.type?.replace(/_/g, ' ').replace(/\b\w/g, (c: string) => c.toUpperCase()) || 'Unknown',
+              name: SERVICE_TYPE_CONFIG[r.type as ServiceType]?.label || formatStatusLabel(r.type),
               value: r.percent,
-              color: serviceColors[r.type] || '#6B7280',
+              color: SERVICE_TYPE_CONFIG[r.type as ServiceType]?.hexColor || '#6B7280',
             }))
           );
         }

@@ -1,26 +1,10 @@
 import type {
   Customer, Provider, ServiceRequest, Payment, Dispute,
-  AuditLog, AdminUser, DashboardKPI, Vehicle
+  AuditLog, DashboardKPI
 } from '@/types';
 
-export const MOCK_ADMIN: AdminUser = {
-  id: 'admin-001',
-  name: 'Emeka Okafor',
-  email: 'emeka@rydex.ng',
-  role: 'super_admin',
-  isActive: true,
-  lastLogin: '2026-10-06T08:30:00Z',
-  createdAt: '2025-01-01T00:00:00Z',
-};
-
-export const MOCK_ADMINS: AdminUser[] = [
-  { id: 'admin-001', name: 'Emeka Okafor', email: 'emeka@rydex.ng', role: 'super_admin', isActive: true, lastLogin: '2026-10-06T08:30:00Z', createdAt: '2025-01-01T00:00:00Z' },
-  { id: 'admin-002', name: 'Ngozi Adeyemi', email: 'ngozi@rydex.ng', role: 'operations_admin', isActive: true, lastLogin: '2026-10-06T07:15:00Z', createdAt: '2025-03-15T00:00:00Z' },
-  { id: 'admin-003', name: 'Chukwudi Eze', email: 'chukwudi@rydex.ng', role: 'finance_admin', isActive: true, lastLogin: '2026-10-05T16:45:00Z', createdAt: '2025-03-20T00:00:00Z' },
-  { id: 'admin-004', name: 'Amara Nwosu', email: 'amara@rydex.ng', role: 'verification_admin', isActive: true, lastLogin: '2026-10-06T09:00:00Z', createdAt: '2025-04-01T00:00:00Z' },
-  { id: 'admin-005', name: 'Tunde Fashola', email: 'tunde@rydex.ng', role: 'support_admin', isActive: true, lastLogin: '2026-10-06T08:00:00Z', createdAt: '2025-05-10T00:00:00Z' },
-  { id: 'admin-006', name: 'Funmi Abiodun', email: 'funmi@rydex.ng', role: 'analytics_admin', isActive: false, lastLogin: '2026-10-01T10:30:00Z', createdAt: '2025-06-01T00:00:00Z' },
-];
+// Re-export utility formatters from @/lib/utils for backwards compatibility
+export { formatCurrency, formatDate, formatDateTime } from '@/lib/utils';
 
 export const MOCK_KPI: DashboardKPI = {
   totalCustomers: 12847,
@@ -109,13 +93,6 @@ export const serviceTypeData = [
   { name: 'Emergency', value: 5, color: '#EF4444' },
 ];
 
-export const requestStatusData = [
-  { status: 'Completed', count: 5218, color: '#22C55E' },
-  { status: 'Cancelled', count: 312, color: '#EF4444' },
-  { status: 'Disputed', count: 89, color: '#F59E0B' },
-  { status: 'Active', count: 234, color: '#3B82F6' },
-];
-
 export const satisfactionData = [
   { week: 'W1', satisfied: 94, disputed: 3 },
   { week: 'W2', satisfied: 92, disputed: 4 },
@@ -124,30 +101,3 @@ export const satisfactionData = [
   { week: 'W5', satisfied: 95, disputed: 3 },
   { week: 'W6', satisfied: 97, disputed: 2 },
 ];
-
-export const formatCurrency = (amount: number): string => {
-  return new Intl.NumberFormat('en-NG', {
-    style: 'currency',
-    currency: 'NGN',
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  }).format(amount);
-};
-
-export const formatDate = (dateString: string): string => {
-  return new Date(dateString).toLocaleDateString('en-NG', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-};
-
-export const formatDateTime = (dateString: string): string => {
-  return new Date(dateString).toLocaleString('en-NG', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-};

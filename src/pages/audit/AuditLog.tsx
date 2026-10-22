@@ -1,28 +1,12 @@
 import { useState } from 'react';
 import { Search, Filter, Download, ScrollText } from 'lucide-react';
 import AdminLayout from '@/components/layout/AdminLayout';
-import { MOCK_AUDIT_LOGS, formatDateTime } from '@/data/mockData';
-import { cn } from '@/lib/utils';
+import { MOCK_AUDIT_LOGS } from '@/data/mockData';
+import { cn, formatDateTime } from '@/lib/utils';
+import { ADMIN_ROLE_LABELS, ADMIN_ROLE_COLORS } from '@/lib/constants';
 
-const roleLabels: Record<string, string> = {
-  super_admin: 'Super Admin',
-  operations_admin: 'Operations Admin',
-  verification_admin: 'Verification Admin',
-  finance_admin: 'Finance Admin',
-  support_admin: 'Support Admin',
-  content_admin: 'Content Admin',
-  analytics_admin: 'Analytics Admin',
-};
-
-const roleColors: Record<string, string> = {
-  super_admin: 'bg-red-100 text-red-700',
-  operations_admin: 'bg-blue-100 text-blue-700',
-  verification_admin: 'bg-green-100 text-green-700',
-  finance_admin: 'bg-amber-100 text-amber-700',
-  support_admin: 'bg-purple-100 text-purple-700',
-  content_admin: 'bg-teal-100 text-teal-700',
-  analytics_admin: 'bg-indigo-100 text-indigo-700',
-};
+const roleLabels = ADMIN_ROLE_LABELS as Record<string, string>;
+const roleColors = ADMIN_ROLE_COLORS as Record<string, string>;
 
 export default function AuditLog() {
   const [search, setSearch] = useState('');

@@ -7,35 +7,19 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import AdminLayout from '@/components/layout/AdminLayout';
 import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/hooks/useAuth';
-import { cn } from '@/lib/utils';
+import { cn, formatDateTime } from '@/lib/utils';
+import { ADMIN_ROLE_LABELS, ADMIN_ROLE_COLORS } from '@/lib/constants';
 import { toast } from 'sonner';
 import { FunctionsHttpError } from '@supabase/supabase-js';
-import type { AdminRole } from '@/lib/supabase';
+import type { AdminRole } from '@/types';
 
 const ROLES: AdminRole[] = [
   'super_admin', 'operations_admin', 'verification_admin',
   'finance_admin', 'support_admin', 'content_admin', 'analytics_admin',
 ];
 
-const roleLabels: Record<string, string> = {
-  super_admin: 'Super Admin',
-  operations_admin: 'Operations Admin',
-  verification_admin: 'Verification Admin',
-  finance_admin: 'Finance Admin',
-  support_admin: 'Support Admin',
-  content_admin: 'Content Admin',
-  analytics_admin: 'Analytics Admin',
-};
-
-const roleColors: Record<string, string> = {
-  super_admin: 'bg-red-100 text-red-700',
-  operations_admin: 'bg-blue-100 text-blue-700',
-  verification_admin: 'bg-green-100 text-green-700',
-  finance_admin: 'bg-amber-100 text-amber-700',
-  support_admin: 'bg-purple-100 text-purple-700',
-  content_admin: 'bg-teal-100 text-teal-700',
-  analytics_admin: 'bg-indigo-100 text-indigo-700',
-};
+const roleLabels = ADMIN_ROLE_LABELS;
+const roleColors = ADMIN_ROLE_COLORS;
 
 interface AdminRecord {
   id: string;
@@ -45,14 +29,6 @@ interface AdminRecord {
   is_active: boolean;
   last_login: string | null;
   created_at: string;
-}
-
-function formatDateTime(dt: string | null) {
-  if (!dt) return 'Never';
-  return new Date(dt).toLocaleString('en-GB', {
-    day: '2-digit', month: 'short', year: 'numeric',
-    hour: '2-digit', minute: '2-digit',
-  });
 }
 
 // ── Add Admin Modal ──────────────────────────────────────────────

@@ -11,14 +11,7 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   },
 });
 
-export type AdminRole =
-  | 'super_admin'
-  | 'operations_admin'
-  | 'verification_admin'
-  | 'finance_admin'
-  | 'support_admin'
-  | 'content_admin'
-  | 'analytics_admin';
+export type { AdminRole } from '@/types';
 
 export interface AdminUserRecord {
   id: string;

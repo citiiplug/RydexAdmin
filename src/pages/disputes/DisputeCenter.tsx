@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Search, Eye, AlertTriangle, CheckCircle, MessageSquare } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import AdminLayout from '@/components/layout/AdminLayout';
-import { MOCK_DISPUTES, formatDateTime, formatCurrency } from '@/data/mockData';
-import { cn } from '@/lib/utils';
+import { MOCK_DISPUTES } from '@/data/mockData';
+import { cn, formatDateTime, formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 
 const statusColors: Record<string, string> = {

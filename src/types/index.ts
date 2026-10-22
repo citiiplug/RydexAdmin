@@ -35,6 +35,11 @@ export interface Customer {
   vehicles: Vehicle[];
   rating: number;
   disputes: number;
+  avatarUrl?: string | null;
+  username?: string;
+  statusReason?: string | null;
+  statusChangedAt?: string | null;
+  serviceHistory?: ServiceRequest[];
 }
 
 export interface Vehicle {

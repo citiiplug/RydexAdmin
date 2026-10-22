@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Search, CheckCircle, Download, Wallet } from 'lucide-react';
 import AdminLayout from '@/components/layout/AdminLayout';
-import { formatDateTime, formatCurrency } from '@/data/mockData';
-import { cn } from '@/lib/utils';
+import { cn, formatDateTime, formatCurrency } from '@/lib/utils';
 import { toast } from 'sonner';
 
 const MOCK_PAYOUTS = [

@@ -1,14 +1,120 @@
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Phone, Mail, MapPin, Calendar, Shield, Car, FileText, Star, AlertTriangle, MessageSquare, Ban, CheckCircle } from 'lucide-react';
+import {
+  ArrowLeft,
+  Phone,
+  Mail,
+  Calendar,
+  Shield,
+  Car,
+  FileText,
+  Star,
+  MessageSquare,
+  Ban,
+  CheckCircle,
+  RotateCw,
+  Radio,
+  AlertCircle,
+  X,
+  Flag,
+} from 'lucide-react';
 import AdminLayout from '@/components/layout/AdminLayout';
-import { MOCK_CUSTOMERS, MOCK_REQUESTS, formatDate, formatDateTime, formatCurrency } from '@/data/mockData';
-import { cn } from '@/lib/utils';
+import { cn, formatDate, formatCurrency } from '@/lib/utils';
+import { useCustomerDetail } from '@/hooks/useCustomers';
+import { toast } from 'sonner';
 
 export default function CustomerDetail() {
-  const { id } = useParams();
+  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const customer = MOCK_CUSTOMERS.find((c) => c.id === id) ?? MOCK_CUSTOMERS[0];
-  const customerRequests = MOCK_REQUESTS.filter((r) => r.customerId === customer.id);
+
+  const {
+    customer,
+    isLoading,
+    isLiveConnected,
+    refetch,
+    updateStatus,
+  } = useCustomerDetail(id);
+
+  // Status Action Modal
+  const [isActionModalOpen, setIsActionModalOpen] = useState(false);
+  const [actionType, setActionType] = useState<'suspend' | 'flag'>('suspend');
+  const [actionReason, setActionReason] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Internal Notes State (Persisted locally in localStorage per customer)
+  const [notes, setNotes] = useState(() => {
+    return localStorage.getItem(`customer_notes_${id}`) || '';
+  });
+
+  const handleSaveNotes = () => {
+    if (id) {
+      localStorage.setItem(`customer_notes_${id}`, notes);
+      toast.success('Internal note saved.');
+    }
+  };
+
+  const handleOpenActionModal = (action: 'suspend' | 'flag') => {
+    setActionType(action);
+    setActionReason(
+      action === 'suspend'
+        ? 'Account suspended by admin'
+        : 'Account flagged for operational review'
+    );
+    setIsActionModalOpen(true);
+  };
+
+  const handleConfirmStatus = async () => {
+    setIsSubmitting(true);
+    try {
+      await updateStatus(actionType, actionReason);
+      setIsActionModalOpen(false);
+      setActionReason('');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleQuickReactivate = async () => {
+    await updateStatus('reactivate');
+  };
+
+  if (isLoading) {
+    return (
+      <AdminLayout>
+        <div className="flex items-center gap-3 mb-6 animate-pulse">
+          <div className="w-10 h-10 rounded-lg bg-muted" />
+          <div className="space-y-2">
+            <div className="w-48 h-6 bg-muted rounded" />
+            <div className="w-32 h-4 bg-muted rounded" />
+          </div>
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 animate-pulse">
+          <div className="section-card p-6 h-96 bg-muted/40" />
+          <div className="lg:col-span-2 space-y-6">
+            <div className="section-card p-6 h-48 bg-muted/40" />
+            <div className="section-card p-6 h-72 bg-muted/40" />
+          </div>
+        </div>
+      </AdminLayout>
+    );
+  }
+
+  if (!customer) {
+    return (
+      <AdminLayout>
+        <div className="py-16 text-center max-w-md mx-auto">
+          <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
+          <h2 className="text-xl font-bold mb-2">Customer Not Found</h2>
+          <p className="text-sm text-muted-foreground mb-6">
+            We couldn't locate customer records for ID: <span className="font-mono">{id}</span>
+          </p>
+          <button onClick={() => navigate('/customers')} className="btn-primary">
+            <ArrowLeft className="w-4 h-4 mr-2" /> Back to Customers
+          </button>
+        </div>
+      </AdminLayout>
+    );
+  }
 
   const statusColor = {
     active: 'status-active',
@@ -18,31 +124,80 @@ export default function CustomerDetail() {
     rejected: 'status-suspended',
   }[customer.status] ?? 'bg-gray-100 text-gray-700';
 
+  const customerRequests = customer.serviceHistory || [];
+
   return (
     <AdminLayout>
-      <div className="flex items-center gap-3 mb-6">
-        <button onClick={() => navigate('/customers')} className="p-2 rounded-lg hover:bg-muted transition-colors">
+      {/* Header */}
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <button
+          onClick={() => navigate('/customers')}
+          className="p-2 rounded-lg hover:bg-muted transition-colors"
+          title="Back to Customers list"
+        >
           <ArrowLeft className="w-4 h-4" />
         </button>
         <div>
-          <h1 className="page-title">{customer.name}</h1>
-          <p className="page-subtitle">Customer ID: {customer.id}</p>
+          <div className="flex items-center gap-2">
+            <h1 className="page-title">{customer.name}</h1>
+            <span
+              className={cn(
+                'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-xs font-medium',
+                isLiveConnected
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                  : 'bg-amber-50 text-amber-700 border border-amber-200'
+              )}
+            >
+              <Radio className={cn('w-2.5 h-2.5', isLiveConnected && 'animate-pulse text-emerald-600')} />
+              {isLiveConnected ? 'Live Supabase' : 'Offline Preview'}
+            </span>
+          </div>
+          <p className="page-subtitle font-mono text-xs text-muted-foreground">
+            Customer ID: {customer.id}
+          </p>
         </div>
+
         <div className="ml-auto flex items-center gap-2">
+          <button
+            onClick={() => refetch()}
+            className="p-2 rounded-lg border border-border hover:bg-muted transition-colors text-muted-foreground"
+            title="Refresh details"
+          >
+            <RotateCw className="w-4 h-4" />
+          </button>
+
           {customer.status === 'active' ? (
-            <button className="btn-danger"><Ban className="w-4 h-4" /> Suspend Account</button>
+            <>
+              <button
+                onClick={() => handleOpenActionModal('flag')}
+                className="btn-secondary text-orange-600 hover:text-orange-700"
+              >
+                <Flag className="w-4 h-4" /> Flag
+              </button>
+              <button
+                onClick={() => handleOpenActionModal('suspend')}
+                className="btn-danger"
+              >
+                <Ban className="w-4 h-4" /> Suspend Account
+              </button>
+            </>
           ) : (
-            <button className="btn-primary"><CheckCircle className="w-4 h-4" /> Reactivate</button>
+            <button onClick={handleQuickReactivate} className="btn-primary">
+              <CheckCircle className="w-4 h-4" /> Reactivate Account
+            </button>
           )}
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Profile */}
+        {/* Profile Card */}
         <div className="section-card p-6">
           <div className="flex items-center gap-4 mb-6">
-            <div className="w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl font-bold" style={{ background: 'hsl(var(--primary))' }}>
-              {customer.name.charAt(0)}
+            <div
+              className="w-16 h-16 rounded-full flex items-center justify-center text-white text-2xl font-bold flex-shrink-0"
+              style={{ background: 'hsl(var(--primary))' }}
+            >
+              {customer.name?.charAt(0)?.toUpperCase() || 'C'}
             </div>
             <div>
               <h2 className="text-lg font-bold">{customer.name}</h2>
@@ -53,11 +208,11 @@ export default function CustomerDetail() {
           <div className="space-y-3">
             <div className="flex items-center gap-3 text-sm">
               <Mail className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-              <span>{customer.email}</span>
+              <span className="truncate">{customer.email || 'No email provided'}</span>
             </div>
             <div className="flex items-center gap-3 text-sm">
               <Phone className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-              <span>{customer.phone}</span>
+              <span>{customer.phone || 'No phone provided'}</span>
             </div>
             <div className="flex items-center gap-3 text-sm">
               <Calendar className="w-4 h-4 text-muted-foreground flex-shrink-0" />
@@ -65,21 +220,31 @@ export default function CustomerDetail() {
             </div>
             <div className="flex items-center gap-3 text-sm">
               <Shield className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-              <span className={cn('status-badge',
-                customer.verificationStatus === 'verified' ? 'status-verified' : 'status-pending'
-              )}>
-                {customer.verificationStatus.replace('_', ' ')}
+              <span
+                className={cn(
+                  'status-badge',
+                  customer.verificationStatus === 'verified' ? 'status-verified' : 'status-pending'
+                )}
+              >
+                {customer.verificationStatus?.replace('_', ' ') || 'verified'}
               </span>
             </div>
           </div>
 
+          {customer.statusReason && (
+            <div className="mt-4 p-3 bg-muted/60 rounded-lg text-xs">
+              <span className="font-semibold text-foreground">Status Reason: </span>
+              <span className="text-muted-foreground">{customer.statusReason}</span>
+            </div>
+          )}
+
           <div className="mt-6 pt-6 border-t border-border grid grid-cols-2 gap-4">
             <div className="text-center">
-              <div className="text-2xl font-bold text-primary">{customer.totalJobs}</div>
+              <div className="text-2xl font-bold text-primary">{customer.totalJobs ?? 0}</div>
               <div className="text-xs text-muted-foreground">Total Jobs</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold">{formatCurrency(customer.totalSpent)}</div>
+              <div className="text-2xl font-bold">{formatCurrency(customer.totalSpent ?? 0)}</div>
               <div className="text-xs text-muted-foreground">Total Spent</div>
             </div>
             <div className="text-center">
@@ -90,44 +255,67 @@ export default function CustomerDetail() {
               <div className="text-xs text-muted-foreground">Rating</div>
             </div>
             <div className="text-center">
-              <div className={cn('text-2xl font-bold', customer.disputes > 0 && 'text-destructive')}>{customer.disputes}</div>
+              <div
+                className={cn(
+                  'text-2xl font-bold',
+                  (customer.disputes ?? 0) > 0 && 'text-destructive'
+                )}
+              >
+                {customer.disputes ?? 0}
+              </div>
               <div className="text-xs text-muted-foreground">Disputes</div>
             </div>
           </div>
 
-          <div className="mt-4 space-y-2">
-            <button className="w-full btn-secondary justify-center"><MessageSquare className="w-4 h-4" /> Contact Customer</button>
+          <div className="mt-6 space-y-2">
+            <button
+              onClick={() => {
+                if (customer.email) window.location.href = `mailto:${customer.email}`;
+              }}
+              className="w-full btn-secondary justify-center"
+            >
+              <MessageSquare className="w-4 h-4" /> Contact Customer
+            </button>
           </div>
         </div>
 
-        {/* Right panel */}
+        {/* Right Panel: Vehicles & Service History */}
         <div className="lg:col-span-2 space-y-6">
           {/* Vehicles */}
           <div className="section-card">
-            <div className="section-card-header">
-              <div className="section-card-title flex items-center gap-2"><Car className="w-4 h-4" /> Registered Vehicles</div>
-              <button className="btn-secondary text-xs">Add Vehicle</button>
+            <div className="section-card-header flex items-center justify-between">
+              <div className="section-card-title flex items-center gap-2">
+                <Car className="w-4 h-4 text-primary" /> Registered Vehicles (
+                {customer.vehicles?.length ?? 0})
+              </div>
             </div>
             <div className="p-4">
-              {[
-                { make: 'Toyota', model: 'Camry', year: 2019, reg: 'LSD-482-HJ', color: 'Silver' },
-                { make: 'Honda', model: 'Pilot', year: 2021, reg: 'LSD-901-KA', color: 'Black' },
-              ].map((v, i) => (
-                <div key={i} className="flex items-center justify-between py-3 border-b border-border last:border-0">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
-                      <Car className="w-5 h-5 text-muted-foreground" />
-                    </div>
-                    <div>
-                      <div className="font-semibold text-sm">{v.year} {v.make} {v.model}</div>
-                      <div className="text-xs text-muted-foreground">Reg: {v.reg} • {v.color}</div>
+              {customer.vehicles && customer.vehicles.length > 0 ? (
+                customer.vehicles.map((v, i) => (
+                  <div
+                    key={v.id || i}
+                    className="flex items-center justify-between py-3 border-b border-border last:border-0"
+                  >
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center flex-shrink-0">
+                        <Car className="w-5 h-5 text-muted-foreground" />
+                      </div>
+                      <div>
+                        <div className="font-semibold text-sm">
+                          {v.year} {v.make} {v.model}
+                        </div>
+                        <div className="text-xs text-muted-foreground">
+                          Plate: <span className="font-mono font-medium">{v.registration}</span> • Color:{' '}
+                          {v.color || 'Unspecified'}
+                        </div>
+                      </div>
                     </div>
                   </div>
-                  <button className="btn-secondary text-xs">View History</button>
-                </div>
-              ))}
-              {customer.vehicles.length === 0 && (
-                <p className="text-center text-sm text-muted-foreground py-4">No vehicles registered by this customer.</p>
+                ))
+              ) : (
+                <p className="text-center text-sm text-muted-foreground py-6">
+                  No vehicles registered by this customer.
+                </p>
               )}
             </div>
           </div>
@@ -135,7 +323,10 @@ export default function CustomerDetail() {
           {/* Service History */}
           <div className="section-card">
             <div className="section-card-header">
-              <div className="section-card-title flex items-center gap-2"><FileText className="w-4 h-4" /> Service History</div>
+              <div className="section-card-title flex items-center gap-2">
+                <FileText className="w-4 h-4 text-primary" /> Service History (
+                {customerRequests.length})
+              </div>
             </div>
             <div className="overflow-x-auto">
               {customerRequests.length > 0 ? (
@@ -153,19 +344,37 @@ export default function CustomerDetail() {
                   <tbody>
                     {customerRequests.map((req) => (
                       <tr key={req.id}>
-                        <td className="font-mono text-xs font-semibold text-primary">{req.id}</td>
-                        <td className="text-xs text-muted-foreground">{formatDate(req.createdAt)}</td>
-                        <td className="text-xs max-w-[180px] truncate">{req.problem}</td>
-                        <td className="text-sm">{req.providerName ?? <span className="text-muted-foreground italic">N/A</span>}</td>
-                        <td className="text-sm font-medium">{req.amount ? `₦${req.amount.toLocaleString()}` : '-'}</td>
+                        <td className="font-mono text-xs font-semibold text-primary">
+                          {req.id.slice(0, 8).toUpperCase()}
+                        </td>
+                        <td className="text-xs text-muted-foreground">
+                          {formatDate(req.createdAt)}
+                        </td>
+                        <td className="text-xs max-w-[200px] truncate" title={req.problem}>
+                          {req.problem}
+                        </td>
+                        <td className="text-sm">
+                          {req.providerName ?? (
+                            <span className="text-muted-foreground italic">Unassigned</span>
+                          )}
+                        </td>
+                        <td className="text-sm font-medium">
+                          {req.amount != null ? `₦${req.amount.toLocaleString()}` : '-'}
+                        </td>
                         <td>
-                          <span className={cn('status-badge',
-                            req.status === 'completed' ? 'status-completed' :
-                            req.status === 'cancelled' ? 'status-cancelled' :
-                            req.status === 'disputed' ? 'status-disputed' :
-                            'status-pending'
-                          )}>
-                            {req.status.replace('_', ' ')}
+                          <span
+                            className={cn(
+                              'status-badge',
+                              req.status === 'completed' || req.status === 'service-completed'
+                                ? 'status-completed'
+                                : req.status === 'cancelled'
+                                ? 'status-cancelled'
+                                : req.status === 'disputed'
+                                ? 'status-disputed'
+                                : 'status-pending'
+                            )}
+                          >
+                            {req.status?.replace(/-/g, ' ').replace(/_/g, ' ')}
                           </span>
                         </td>
                       </tr>
@@ -173,7 +382,9 @@ export default function CustomerDetail() {
                   </tbody>
                 </table>
               ) : (
-                <div className="p-6 text-center text-sm text-muted-foreground">No service history found.</div>
+                <div className="p-8 text-center text-sm text-muted-foreground">
+                  No service history found for this customer.
+                </div>
               )}
             </div>
           </div>
@@ -182,15 +393,85 @@ export default function CustomerDetail() {
           <div className="section-card p-6">
             <div className="section-card-title mb-4">Internal Notes</div>
             <textarea
-              className="input-field resize-none h-24 text-sm"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="input-field resize-none h-24 text-sm w-full"
               placeholder="Add an internal note about this customer (not visible to customer)..."
             />
             <div className="flex justify-end mt-2">
-              <button className="btn-primary text-xs">Save Note</button>
+              <button onClick={handleSaveNotes} className="btn-primary text-xs">
+                Save Note
+              </button>
             </div>
           </div>
         </div>
       </div>
+
+      {/* Action Dialog (Suspend or Flag) */}
+      {isActionModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-card border border-border rounded-xl max-w-md w-full p-6 shadow-xl animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <h3 className="font-semibold text-lg flex items-center gap-2">
+                {actionType === 'suspend' ? (
+                  <>
+                    <Ban className="w-5 h-5 text-destructive" />
+                    Suspend Customer Account
+                  </>
+                ) : (
+                  <>
+                    <Flag className="w-5 h-5 text-orange-500" />
+                    Flag Customer Account
+                  </>
+                )}
+              </h3>
+              <button
+                onClick={() => setIsActionModalOpen(false)}
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="py-4 space-y-3">
+              <p className="text-sm text-muted-foreground">
+                You are about to {actionType}{' '}
+                <span className="font-semibold text-foreground">{customer.name}</span>.
+              </p>
+
+              <div>
+                <label className="text-xs font-medium text-foreground block mb-1">
+                  Reason for {actionType}
+                </label>
+                <textarea
+                  value={actionReason}
+                  onChange={(e) => setActionReason(e.target.value)}
+                  placeholder="Provide an internal reason..."
+                  rows={3}
+                  className="input-field resize-none text-sm w-full"
+                />
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+              <button
+                onClick={() => setIsActionModalOpen(false)}
+                disabled={isSubmitting}
+                className="btn-secondary"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmStatus}
+                disabled={isSubmitting || !actionReason.trim()}
+                className={actionType === 'suspend' ? 'btn-danger' : 'btn-primary'}
+              >
+                {isSubmitting ? 'Processing...' : `Confirm ${actionType}`}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </AdminLayout>
   );
 }

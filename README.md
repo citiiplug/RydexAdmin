@@ -90,5 +90,17 @@ View interactive API documentation at `/docs` or open `public/pretty-swag.html`.
 
 ---
 
+## Detailed Documentation Guides
+
+For comprehensive technical documentation and implementation details on recent updates:
+
+- 🗄️ [**Supabase Backend Documentation (README_SUPABASE.md)**](./README_SUPABASE.md)  
+  *Covers database migrations, PostgreSQL RPCs, all 14 Edge Functions, webhooks, shared utilities, and automated deployment scripts.*
+
+- 🖥️ [**Frontend Architecture & UI Documentation (README_FRONTEND.md)**](./README_FRONTEND.md)  
+  *Covers React 18 / Vite / TypeScript architecture, custom hooks, three-tier data resilience, services layer, pages overhaul, design tokens, and verification workflows.*
+
+---
+
 ## Recent Updates
-For a full breakdown of recent fixes and features, see [CHANGELOG.md](./CHANGELOG.md) (Updated: 20 October 2026).
+For a full breakdown of recent fixes and features, see [CHANGELOG.md](./CHANGELOG.md) (Updated: 22 October 2026).

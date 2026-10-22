@@ -3,7 +3,7 @@ import {
   AreaChart, Area, BarChart, Bar, LineChart, Line, PieChart, Pie, Cell,
   XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend
 } from 'recharts';
-import { formatCurrency } from '@/data/mockData';
+import { formatCurrency } from '@/lib/utils';
 
 const monthlyData = [
   { month: 'Apr', customers: 980, providers: 120, jobs: 3240, revenue: 28400000 },

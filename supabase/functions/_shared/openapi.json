@@ -29,11 +29,48 @@
         "responses": { "200": { "$ref": "#/components/responses/Ok" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" }, "409": { "$ref": "#/components/responses/Conflict" } }
       }
     },
+    "/customers": {
+      "get": {
+        "tags": ["Users"], "summary": "List customers or get customer by ID", "description": "Roles: any active admin. If `id` query parameter is provided, returns customer profile, registered vehicles, service history, and metrics. Otherwise returns paginated customers with summary statistics.",
+        "parameters": [
+          { "name": "id", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Customer UUID to retrieve full detail" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search by name, email, or phone" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["all", "active", "pending", "suspended", "flagged", "rejected"] } },
+          { "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Offset" }
+        ],
+        "responses": {
+          "200": { "description": "Customer list or customer detail" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
+      }
+    },
     "/account-status": {
       "post": {
         "tags": ["Users"], "summary": "Suspend, reactivate or flag a customer/provider", "description": "Roles: verification_admin, support_admin, operations_admin. Suspension also bans sign-in at the auth layer.",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/AccountStatusRequest" } } } },
         "responses": { "200": { "$ref": "#/components/responses/Ok" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/provider": {
+      "get": {
+        "tags": ["Providers"], "summary": "List providers or get provider by ID", "description": "Roles: any active admin. If `id` query parameter is provided, returns single provider profile with verification documents and service history. Otherwise returns paginated provider list with summary statistics.",
+        "parameters": [
+          { "name": "id", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Provider UUID" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search by business name, phone, or bio" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["all", "active", "pending", "suspended", "rejected", "online", "offline"] } },
+          { "name": "verification_status", "in": "query", "schema": { "type": "string", "enum": ["all", "pending", "under_review", "verified", "rejected", "requires_update"] } },
+          { "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Offset" }
+        ],
+        "responses": {
+          "200": { "description": "Provider list or provider detail" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/provider-verification": {
@@ -49,6 +86,30 @@
         "tags": ["Providers"], "summary": "Decide on a provider's verification", "description": "Roles: verification_admin, operations_admin. `notes` is required for `reject` and `request_update`. The provider is notified.",
         "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/VerificationDecisionRequest" } } } },
         "responses": { "200": { "$ref": "#/components/responses/Ok" }, "400": { "$ref": "#/components/responses/BadRequest" }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }, "404": { "$ref": "#/components/responses/NotFound" } }
+      }
+    },
+    "/service-requests": {
+      "get": {
+        "tags": ["Operations"],
+        "summary": "List service requests or get request by ID",
+        "description": "Roles: any active admin. If `id` query parameter is provided, returns full service request details with customer profile, provider profile, vehicle details, timeline events, payment and dispute info. Otherwise returns paginated service requests with summary statistics.",
+        "parameters": [
+          { "name": "id", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Service request UUID to retrieve full detail" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search by ID, customer name, provider name, description, or location" },
+          { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["all", "active", "matching", "en_route", "arrived", "in_progress", "completed", "cancelled", "disputed"] } },
+          { "name": "service_type", "in": "query", "schema": { "type": "string", "enum": ["all", "quick_repair", "towing", "not_sure", "emergency"] } },
+          { "name": "provider_id", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Filter by provider UUID" },
+          { "name": "customer_id", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Filter by customer UUID" },
+          { "$ref": "#/components/parameters/Limit" },
+          { "$ref": "#/components/parameters/Offset" }
+        ],
+        "responses": {
+          "200": { "description": "Service request list or detail" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" },
+          "404": { "$ref": "#/components/responses/NotFound" }
+        }
       }
     },
     "/assign-provider": {
@@ -122,6 +183,35 @@
         "responses": { "200": { "description": "Acknowledged" }, "401": { "description": "Invalid signature" }, "500": { "description": "Processing failed (gateway will retry)" } }
       }
     },
+    "/operations-webhook": {
+      "post": {
+        "tags": ["Webhooks"],
+        "summary": "Live operations, dispatch and telemetry webhook",
+        "description": "**Public/Gateway.** Receives driver GPS updates (`provider.location`), live job status transitions (`request.status_update`), and emergency assistance signals (`emergency.alert`). Events are broadcast in real time across the portal via Supabase Realtime.",
+        "security": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["event"],
+                "properties": {
+                  "event": { "type": "string", "enum": ["provider.location", "request.status_update", "emergency.alert"], "example": "request.status_update" },
+                  "data": { "type": "object" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Processed and broadcasted" },
+          "400": { "$ref": "#/components/responses/BadRequest" },
+          "404": { "$ref": "#/components/responses/NotFound" },
+          "500": { "description": "Internal server error" }
+        }
+      }
+    },
     "/api-docs": {
       "get": {
         "tags": ["Meta"], "summary": "This OpenAPI document", "security": [],
@@ -173,7 +263,87 @@
         "liveRequests": { "type": "array", "items": { "type": "object", "properties": { "id": { "type": "string", "format": "uuid" }, "customerName": { "type": "string" }, "serviceType": { "type": "string" }, "problem": { "type": "string" }, "location": { "type": "string" }, "providerName": { "type": "string", "nullable": true }, "status": { "type": "string" }, "createdAt": { "type": "string", "format": "date-time" } } } },
         "generatedAt": { "type": "string", "format": "date-time" },
         "timezone": { "type": "string" }
-      } }
+      } },
+      "Customer": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "phone": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "pending", "suspended", "flagged", "rejected"] },
+          "verificationStatus": { "type": "string" },
+          "registeredAt": { "type": "string", "format": "date-time" },
+          "lastActive": { "type": "string", "format": "date-time" },
+          "totalJobs": { "type": "integer" },
+          "totalSpent": { "type": "number" },
+          "rating": { "type": "number" },
+          "disputes": { "type": "integer" }
+        }
+      },
+      "CustomerDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "phone": { "type": "string" },
+          "status": { "type": "string", "enum": ["active", "pending", "suspended", "flagged", "rejected"] },
+          "verificationStatus": { "type": "string" },
+          "registeredAt": { "type": "string", "format": "date-time" },
+          "lastActive": { "type": "string", "format": "date-time" },
+          "totalJobs": { "type": "integer" },
+          "totalSpent": { "type": "number" },
+          "rating": { "type": "number" },
+          "disputes": { "type": "integer" },
+          "vehicles": { "type": "array", "items": { "type": "object" } },
+          "serviceHistory": { "type": "array", "items": { "type": "object" } }
+        }
+      },
+      "Provider": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "businessName": { "type": "string" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "phone": { "type": "string" },
+          "specialties": { "type": "array", "items": { "type": "string" } },
+          "status": { "type": "string" },
+          "verificationStatus": { "type": "string" },
+          "rating": { "type": "number" },
+          "completedJobs": { "type": "integer" },
+          "isVerified": { "type": "boolean" },
+          "isOnline": { "type": "boolean" },
+          "isActive": { "type": "boolean" },
+          "documentsCount": { "type": "integer" }
+        }
+      },
+      "ProviderDetail": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string", "format": "uuid" },
+          "businessName": { "type": "string" },
+          "name": { "type": "string" },
+          "email": { "type": "string", "format": "email" },
+          "phone": { "type": "string" },
+          "specialties": { "type": "array", "items": { "type": "string" } },
+          "bio": { "type": "string" },
+          "experienceYears": { "type": "integer" },
+          "serviceAreas": { "type": "array", "items": { "type": "string" } },
+          "isVerified": { "type": "boolean" },
+          "isOnline": { "type": "boolean" },
+          "isActive": { "type": "boolean" },
+          "status": { "type": "string" },
+          "verificationStatus": { "type": "string" },
+          "rating": { "type": "number" },
+          "completedJobs": { "type": "integer" },
+          "totalJobs": { "type": "integer" },
+          "totalEarnings": { "type": "number" },
+          "documents": { "type": "array", "items": { "type": "object" } },
+          "serviceHistory": { "type": "array", "items": { "type": "object" } }
+        }
+      }
     }
   }
 }
