@@ -10,6 +10,7 @@ import {
   Star,
   Plus,
   AlertCircle,
+  Loader2,
   X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -17,6 +18,8 @@ import AdminLayout from '@/components/layout/AdminLayout';
 import { cn } from '@/lib/utils';
 import type { ProviderStatus, Provider } from '@/types';
 import { useProviders } from '@/hooks/useProviders';
+import { registerProvider } from '@/services/registrationService';
+import { toast } from 'sonner';
 
 const statusConfig: Record<ProviderStatus, { label: string; className: string }> = {
   active: { label: 'Active', className: 'status-active' },
@@ -40,6 +43,21 @@ export default function ProviderList() {
   } | null>(null);
   const [actionReason, setActionReason] = useState('');
   const [isSubmittingAction, setIsSubmittingAction] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
+  const [registrationForm, setRegistrationForm] = useState({
+    email: '',
+    password: '',
+    full_name: '',
+    phone: '',
+    business_name: '',
+    business_phone: '',
+    specialty: '',
+    service_areas: '',
+    experience_years: '0',
+    bio: '',
+  });
 
   const {
     providers,
@@ -75,6 +93,38 @@ export default function ProviderList() {
     await updateStatus(provider.id, 'reactivate');
   };
 
+  const handleCreateProvider = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setCreateError('');
+    setIsCreating(true);
+
+    try {
+      const result = await registerProvider({
+        email: registrationForm.email.trim(),
+        password: registrationForm.password,
+        full_name: registrationForm.full_name.trim(),
+        phone: registrationForm.phone.trim(),
+        ...(registrationForm.business_name.trim() && { business_name: registrationForm.business_name.trim() }),
+        ...(registrationForm.business_phone.trim() && { business_phone: registrationForm.business_phone.trim() }),
+        specialty: registrationForm.specialty.split(',').map((value) => value.trim()).filter(Boolean),
+        service_areas: registrationForm.service_areas.split(',').map((value) => value.trim()).filter(Boolean),
+        experience_years: Number(registrationForm.experience_years) || 0,
+        ...(registrationForm.bio.trim() && { bio: registrationForm.bio.trim() }),
+      });
+      toast.success(result.message);
+      setIsCreateOpen(false);
+      setRegistrationForm({
+        email: '', password: '', full_name: '', phone: '', business_name: '', business_phone: '',
+        specialty: '', service_areas: '', experience_years: '0', bio: '',
+      });
+      await refetch();
+    } catch (error) {
+      setCreateError(error instanceof Error ? error.message : 'Provider registration failed.');
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
   return (
     <AdminLayout>
       <div className="page-header">
@@ -107,7 +157,13 @@ export default function ProviderList() {
             <RotateCw className={cn('w-4 h-4', isLoading && 'animate-spin text-primary')} />
             Refresh
           </button>
-          <button className="btn-primary">
+          <button
+            className="btn-primary"
+            onClick={() => {
+              setCreateError('');
+              setIsCreateOpen(true);
+            }}
+          >
             <Plus className="w-4 h-4" /> Add Provider
           </button>
         </div>
@@ -387,6 +443,96 @@ export default function ProviderList() {
           </table>
         </div>
       </div>
+
+      {isCreateOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="provider-registration-title"
+            className="bg-card border border-border rounded-xl max-w-2xl w-full max-h-[calc(100vh-2rem)] overflow-y-auto p-6 shadow-xl"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <div>
+                <h2 id="provider-registration-title" className="font-semibold text-lg">Register Service Provider</h2>
+                <p className="text-sm text-muted-foreground mt-1">A verification code will be sent; provider verification remains pending.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCreateOpen(false)}
+                disabled={isCreating}
+                aria-label="Close provider registration"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateProvider} className="py-4 space-y-4">
+              {createError && (
+                <div role="alert" className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                  <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                  <span>{createError}</span>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="provider-full-name" className="text-sm font-medium block mb-1">Full name</label>
+                  <input id="provider-full-name" required autoComplete="name" value={registrationForm.full_name} onChange={(event) => setRegistrationForm((form) => ({ ...form, full_name: event.target.value }))} className="input-field w-full" />
+                </div>
+                <div>
+                  <label htmlFor="provider-email" className="text-sm font-medium block mb-1">Email</label>
+                  <input id="provider-email" type="email" required autoComplete="email" value={registrationForm.email} onChange={(event) => setRegistrationForm((form) => ({ ...form, email: event.target.value }))} className="input-field w-full" />
+                </div>
+                <div>
+                  <label htmlFor="provider-phone" className="text-sm font-medium block mb-1">Contact phone</label>
+                  <input id="provider-phone" type="tel" required autoComplete="tel" value={registrationForm.phone} onChange={(event) => setRegistrationForm((form) => ({ ...form, phone: event.target.value }))} className="input-field w-full" />
+                </div>
+                <div>
+                  <label htmlFor="provider-password" className="text-sm font-medium block mb-1">Initial password</label>
+                  <input id="provider-password" type="password" required minLength={6} autoComplete="new-password" value={registrationForm.password} onChange={(event) => setRegistrationForm((form) => ({ ...form, password: event.target.value }))} className="input-field w-full" />
+                </div>
+                <div>
+                  <label htmlFor="provider-business-name" className="text-sm font-medium block mb-1">Business name</label>
+                  <input id="provider-business-name" value={registrationForm.business_name} onChange={(event) => setRegistrationForm((form) => ({ ...form, business_name: event.target.value }))} className="input-field w-full" />
+                </div>
+                <div>
+                  <label htmlFor="provider-business-phone" className="text-sm font-medium block mb-1">Business phone</label>
+                  <input id="provider-business-phone" type="tel" value={registrationForm.business_phone} onChange={(event) => setRegistrationForm((form) => ({ ...form, business_phone: event.target.value }))} className="input-field w-full" />
+                </div>
+                <div>
+                  <label htmlFor="provider-specialty" className="text-sm font-medium block mb-1">Specialties</label>
+                  <input id="provider-specialty" value={registrationForm.specialty} onChange={(event) => setRegistrationForm((form) => ({ ...form, specialty: event.target.value }))} placeholder="Mechanic, towing" className="input-field w-full" />
+                </div>
+                <div>
+                  <label htmlFor="provider-service-areas" className="text-sm font-medium block mb-1">Service areas</label>
+                  <input id="provider-service-areas" value={registrationForm.service_areas} onChange={(event) => setRegistrationForm((form) => ({ ...form, service_areas: event.target.value }))} placeholder="Ikeja, Lekki" className="input-field w-full" />
+                </div>
+                <div>
+                  <label htmlFor="provider-experience" className="text-sm font-medium block mb-1">Years of experience</label>
+                  <input id="provider-experience" type="number" min={0} step={1} value={registrationForm.experience_years} onChange={(event) => setRegistrationForm((form) => ({ ...form, experience_years: event.target.value }))} className="input-field w-full" />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="provider-bio" className="text-sm font-medium block mb-1">Bio</label>
+                <textarea id="provider-bio" rows={3} value={registrationForm.bio} onChange={(event) => setRegistrationForm((form) => ({ ...form, bio: event.target.value }))} className="input-field w-full resize-y" />
+              </div>
+              <p className="text-xs text-muted-foreground">Password must be at least 6 characters. Email verification and provider approval are separate steps.</p>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+                <button type="button" onClick={() => setIsCreateOpen(false)} disabled={isCreating} className="btn-secondary">
+                  Cancel
+                </button>
+                <button type="submit" disabled={isCreating} className="btn-primary inline-flex items-center gap-2">
+                  {isCreating && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {isCreating ? 'Registering...' : 'Register Provider'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Action Dialog (Suspend or Flag) */}
       {actionTarget && (

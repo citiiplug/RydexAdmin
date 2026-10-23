@@ -10,6 +10,7 @@ import {
   Radio,
   Car,
   AlertCircle,
+  Loader2,
   X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -17,6 +18,8 @@ import AdminLayout from '@/components/layout/AdminLayout';
 import { cn, formatDate } from '@/lib/utils';
 import type { CustomerStatus, Customer } from '@/types';
 import { useCustomers } from '@/hooks/useCustomers';
+import { registerCustomer } from '@/services/registrationService';
+import { toast } from 'sonner';
 
 const statusConfig: Record<CustomerStatus, { label: string; className: string }> = {
   active: { label: 'Active', className: 'status-active' },
@@ -38,6 +41,15 @@ export default function CustomerList() {
   } | null>(null);
   const [actionReason, setActionReason] = useState('');
   const [isSubmittingAction, setIsSubmittingAction] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
+  const [registrationForm, setRegistrationForm] = useState({
+    email: '',
+    password: '',
+    full_name: '',
+    phone: '',
+  });
 
   const {
     customers,
@@ -73,6 +85,24 @@ export default function CustomerList() {
     await updateStatus(customer.id, 'reactivate');
   };
 
+  const handleCreateCustomer = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setCreateError('');
+    setIsCreating(true);
+
+    try {
+      const result = await registerCustomer(registrationForm);
+      toast.success(result.message);
+      setIsCreateOpen(false);
+      setRegistrationForm({ email: '', password: '', full_name: '', phone: '' });
+      await refetch();
+    } catch (error) {
+      setCreateError(error instanceof Error ? error.message : 'Customer registration failed.');
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
   return (
     <AdminLayout>
       <div className="page-header">
@@ -105,7 +135,13 @@ export default function CustomerList() {
             <RotateCw className={cn('w-4 h-4', isLoading && 'animate-spin text-primary')} />
             Refresh
           </button>
-          <button className="btn-primary">
+          <button
+            className="btn-primary"
+            onClick={() => {
+              setCreateError('');
+              setIsCreateOpen(true);
+            }}
+          >
             <Plus className="w-4 h-4" /> Add Customer
           </button>
         </div>
@@ -337,6 +373,104 @@ export default function CustomerList() {
           </table>
         </div>
       </div>
+
+      {isCreateOpen && (
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="customer-registration-title"
+            className="bg-card border border-border rounded-xl max-w-lg w-full max-h-[calc(100vh-2rem)] overflow-y-auto p-6 shadow-xl"
+          >
+            <div className="flex items-center justify-between pb-3 border-b border-border">
+              <div>
+                <h2 id="customer-registration-title" className="font-semibold text-lg">Register Customer</h2>
+                <p className="text-sm text-muted-foreground mt-1">An email verification code will be sent to the customer.</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsCreateOpen(false)}
+                disabled={isCreating}
+                aria-label="Close customer registration"
+                className="text-muted-foreground hover:text-foreground"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateCustomer} className="py-4 space-y-4">
+              {createError && (
+                <div role="alert" className="flex items-start gap-2 rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-destructive">
+                  <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                  <span>{createError}</span>
+                </div>
+              )}
+
+              <div>
+                <label htmlFor="customer-full-name" className="text-sm font-medium block mb-1">Full name</label>
+                <input
+                  id="customer-full-name"
+                  required
+                  autoComplete="name"
+                  value={registrationForm.full_name}
+                  onChange={(event) => setRegistrationForm((form) => ({ ...form, full_name: event.target.value }))}
+                  className="input-field w-full"
+                />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="customer-email" className="text-sm font-medium block mb-1">Email</label>
+                  <input
+                    id="customer-email"
+                    type="email"
+                    required
+                    autoComplete="email"
+                    value={registrationForm.email}
+                    onChange={(event) => setRegistrationForm((form) => ({ ...form, email: event.target.value }))}
+                    className="input-field w-full"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="customer-phone" className="text-sm font-medium block mb-1">Phone</label>
+                  <input
+                    id="customer-phone"
+                    type="tel"
+                    required
+                    autoComplete="tel"
+                    value={registrationForm.phone}
+                    onChange={(event) => setRegistrationForm((form) => ({ ...form, phone: event.target.value }))}
+                    className="input-field w-full"
+                  />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="customer-password" className="text-sm font-medium block mb-1">Initial password</label>
+                <input
+                  id="customer-password"
+                  type="password"
+                  required
+                  minLength={6}
+                  autoComplete="new-password"
+                  value={registrationForm.password}
+                  onChange={(event) => setRegistrationForm((form) => ({ ...form, password: event.target.value }))}
+                  className="input-field w-full"
+                />
+                <p className="text-xs text-muted-foreground mt-1">At least 6 characters. The customer must verify their email before signing in.</p>
+              </div>
+
+              <div className="flex items-center justify-end gap-2 pt-3 border-t border-border">
+                <button type="button" onClick={() => setIsCreateOpen(false)} disabled={isCreating} className="btn-secondary">
+                  Cancel
+                </button>
+                <button type="submit" disabled={isCreating} className="btn-primary inline-flex items-center gap-2">
+                  {isCreating && <Loader2 className="w-4 h-4 animate-spin" />}
+                  {isCreating ? 'Registering...' : 'Register Customer'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
 
       {/* Action Dialog (Suspend or Flag) */}
       {actionTarget && (

@@ -3,14 +3,13 @@ import {
   AlertTriangle, Share2, Copy, Check, ExternalLink,
   BookOpen, Sparkles, Code2, ArrowLeft, Shield
 } from 'lucide-react';
-import SwaggerUIBundle from 'swagger-ui-dist/swagger-ui-bundle';
+import SwaggerUIBundle from 'swagger-ui-dist/swagger-ui-bundle.js';
 import 'swagger-ui-dist/swagger-ui.css';
 import AdminLayout from '@/components/layout/AdminLayout';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/lib/supabase';
 import { toast } from 'sonner';
 import { Link } from 'react-router-dom';
-import spec from '../../../supabase/functions/_shared/openapi.json';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 const ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
@@ -30,7 +29,7 @@ export default function ApiDocs() {
       swaggerRef.current.innerHTML = '';
       SwaggerUIBundle({
         domNode: swaggerRef.current,
-        spec: { ...spec, servers: [{ url: `${SUPABASE_URL}/functions/v1`, description: 'Production Edge Functions' }] },
+        url: OPENAPI_JSON_URL,
         deepLinking: true,
         docExpansion: 'list',
         defaultModelsExpandDepth: 1,
