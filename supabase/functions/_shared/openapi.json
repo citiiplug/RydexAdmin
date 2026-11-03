@@ -12,6 +12,20 @@
   ],
   "security": [{ "bearerAuth": [] }],
   "paths": {
+    "/website-provider-signup": {
+      "post": {
+        "tags": ["Providers"], "summary": "Register a provider from the website", "security": [],
+        "description": "Public registration using native Supabase email OTP delivered by Brevo. Start requires full name, business name, phone, local government area, email and terms acceptance (version 2026-11-03). A signed transaction ticket is returned; resend and verify require that ticket. Verification sets the password only after email ownership is proved. Provider approval remains pending. Completed existing accounts are not overwritten. Resends have a 60-second cooldown; each ticket permits five verification attempts. Browser admin sessions are unchanged.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "type": "object", "required": ["action"], "properties": {
+          "action": { "type": "string", "enum": ["start", "resend", "verify"] },
+          "full_name": { "type": "string", "maxLength": 120 }, "business_name": { "type": "string", "maxLength": 160 },
+          "phone": { "type": "string", "maxLength": 20 }, "local_government_area": { "type": "string", "maxLength": 120 },
+          "email": { "type": "string", "format": "email" }, "terms_accepted": { "type": "boolean", "enum": [true] }, "terms_version": { "type": "string", "enum": ["2026-11-03"] },
+          "ticket": { "type": "string", "description": "Signed transaction ticket returned by start or resend" }, "code": { "type": "string", "pattern": "^[0-9]{6,10}$" }, "password": { "type": "string", "minLength": 8, "maxLength": 72, "description": "Verify only: uppercase, lowercase, number and symbol required" }
+        } } } } },
+        "responses": { "200": { "description": "Start/resend return data.ticket, email, resend_at and optional delivery_warning. Verify returns email, business_name and local_government_area. A delivery_warning means email could not be delivered; registration stays pending." }, "400": { "$ref": "#/components/responses/BadRequest" }, "409": { "$ref": "#/components/responses/Conflict" }, "429": { "description": "Code-request cooldown or verification-attempt limit reached" }, "503": { "description": "Registration email is not configured" } }
+      }
+    },
     "/create-admin": {
       "post": {
         "tags": ["Admin"], "summary": "Create an admin account", "description": "Roles: **super_admin**. Creates the auth user and `admin_users` row (rolls back on failure).",
@@ -59,7 +73,7 @@
         "tags": ["Providers"], "summary": "List providers or get provider by ID", "description": "Roles: any active admin. If `id` query parameter is provided, returns single provider profile with verification documents and service history. Otherwise returns paginated provider list with summary statistics.",
         "parameters": [
           { "name": "id", "in": "query", "schema": { "type": "string", "format": "uuid" }, "description": "Provider UUID" },
-          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search by business name, phone, or bio" },
+          { "name": "search", "in": "query", "schema": { "type": "string" }, "description": "Search by business name, phone, bio, or local government area" },
           { "name": "status", "in": "query", "schema": { "type": "string", "enum": ["all", "active", "pending", "suspended", "rejected", "online", "offline"] } },
           { "name": "verification_status", "in": "query", "schema": { "type": "string", "enum": ["all", "pending", "under_review", "verified", "rejected", "requires_update"] } },
           { "$ref": "#/components/parameters/Limit" }, { "$ref": "#/components/parameters/Offset" }
@@ -303,6 +317,7 @@
       "Provider": {
         "type": "object",
         "properties": {
+          "localGovernmentArea": { "type": "string", "nullable": true, "description": "Provider-declared local government area, separate from service coverage" },
           "id": { "type": "string", "format": "uuid" },
           "businessName": { "type": "string" },
           "name": { "type": "string" },
@@ -322,6 +337,9 @@
       "ProviderDetail": {
         "type": "object",
         "properties": {
+          "localGovernmentArea": { "type": "string", "nullable": true },
+          "termsVersion": { "type": "string", "nullable": true },
+          "termsAcceptedAt": { "type": "string", "format": "date-time", "nullable": true },
           "id": { "type": "string", "format": "uuid" },
           "businessName": { "type": "string" },
           "name": { "type": "string" },

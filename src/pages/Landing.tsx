@@ -7,6 +7,7 @@ import {
   Plus, Minus
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import ProviderRegistrationSection from '@/components/features/ProviderRegistrationSection';
 import appMockup from '@/assets/app-mockup.png';
 import providerHero from '@/assets/provider-hero.jpg';
 import serviceRepair from '@/assets/service-repair.jpg';
@@ -628,7 +629,7 @@ export default function Landing() {
               Join thousands of verified mechanics, towing operators, and automotive specialists earning consistently on the RYDEX platform.
             </p>
             <button
-              onClick={() => scrollTo('#download')}
+              onClick={() => scrollTo('#provider-register')}
               className="inline-flex items-center gap-2 bg-amber-500 hover:bg-amber-400 text-white font-bold px-7 py-3.5 rounded-xl text-base transition-all hover:shadow-[0_0_30px_rgba(245,158,11,0.4)]"
             >
               Register as a Provider <ArrowRight className="w-4 h-4" />
@@ -645,6 +646,8 @@ export default function Landing() {
           </div>
         </div>
       </section>
+
+      <ProviderRegistrationSection />
 
       {/* ── DOWNLOAD ── */}
       <section id="download" className="py-24 bg-white">

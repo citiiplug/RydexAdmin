@@ -9,6 +9,7 @@ import {
 } from 'recharts';
 import AdminLayout from '@/components/layout/AdminLayout';
 import KPICard from '@/components/features/dashboard/KPICard';
+import RecentProviderRegistrations from '@/components/features/dashboard/RecentProviderRegistrations';
 import { useDashboardStats } from '@/hooks/useDashboardStats';
 import { formatCurrency, cn, formatStatusLabel } from '@/lib/utils';
 import { REQUEST_STATUS_CONFIG, SERVICE_TYPE_CONFIG } from '@/lib/constants';
@@ -214,6 +215,8 @@ export default function Dashboard() {
           </div>
         </div>
       </div>
+
+      <RecentProviderRegistrations />
 
       {/* Provider Availability */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">

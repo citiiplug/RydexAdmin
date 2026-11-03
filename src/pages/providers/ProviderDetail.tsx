@@ -20,6 +20,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import AdminLayout from '@/components/layout/AdminLayout';
+import ProviderRegistrationDetails from '@/components/features/ProviderRegistrationDetails';
 import { cn, formatDate, formatCurrency } from '@/lib/utils';
 import { useProviderDetail } from '@/hooks/useProviders';
 import { toast } from 'sonner';
@@ -246,6 +247,8 @@ export default function ProviderDetail() {
                 </div>
               )}
             </div>
+
+            <ProviderRegistrationDetails provider={provider} />
 
             {provider.bio && (
               <p className="mt-4 p-3 bg-muted/40 rounded-lg text-xs text-muted-foreground leading-relaxed">

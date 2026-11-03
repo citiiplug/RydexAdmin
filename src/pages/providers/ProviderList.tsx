@@ -203,7 +203,7 @@ export default function ProviderList() {
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search providers by name, business, phone..."
+              placeholder="Search by business, phone or local government area..."
               className="input-field pl-9"
             />
           </div>
@@ -237,6 +237,9 @@ export default function ProviderList() {
               <tr className="bg-muted/60">
                 <th className="text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-4 py-3 whitespace-nowrap min-w-[200px]">
                   Provider
+                </th>
+                <th className="text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-4 py-3 whitespace-nowrap min-w-[160px]">
+                  Local government area
                 </th>
                 <th className="text-left text-[11px] font-semibold uppercase tracking-wider text-muted-foreground px-4 py-3 whitespace-nowrap min-w-[90px]">
                   Status
@@ -274,6 +277,7 @@ export default function ProviderList() {
                         </div>
                       </div>
                     </td>
+                    <td className="px-4 py-3"><div className="w-28 h-4 bg-muted rounded" /></td>
                     <td className="px-4 py-3"><div className="w-16 h-5 bg-muted rounded-full" /></td>
                     <td className="px-4 py-3"><div className="w-20 h-5 bg-muted rounded-full" /></td>
                     <td className="px-4 py-3"><div className="w-28 h-5 bg-muted rounded" /></td>
@@ -285,7 +289,7 @@ export default function ProviderList() {
                 ))
               ) : providers.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="text-center py-16 text-muted-foreground">
+                  <td colSpan={9} className="text-center py-16 text-muted-foreground">
                     <AlertCircle className="w-8 h-8 mx-auto mb-2 opacity-50" />
                     <p className="font-medium">No providers match your search</p>
                     <p className="text-xs mt-1">Try adjusting your filters or search term</p>
@@ -322,6 +326,10 @@ export default function ProviderList() {
                             </div>
                           </div>
                         </div>
+                      </td>
+
+                      <td className="px-4 py-3 text-base font-medium text-foreground">
+                        <span className="block max-w-[220px] break-words">{provider.localGovernmentArea || 'Not provided'}</span>
                       </td>
 
                       {/* Status */}

@@ -222,6 +222,48 @@
   }
 }
 
+/* Provider registration: matte paper, amber keyline, dark high-contrast controls. */
+@layer components {
+  .provider-registration {
+    --registration-brand: 38 92% 50%;
+    --registration-brand-foreground: 220 30% 8%;
+    --registration-strong: 24 90% 27%;
+    --registration-error: 0 72% 36%;
+    --muted-foreground: 220 10% 40%;
+  }
+  .signup-paper { border-top: 4px solid hsl(var(--registration-brand)); }
+  .signup-kicker { color: hsl(var(--registration-strong)); }
+  .signup-input {
+    @apply min-h-12 w-full rounded-xl border border-input bg-background px-4 py-3 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60;
+  }
+  .signup-input[aria-invalid='true'] { border-color: hsl(var(--registration-error)); }
+  .signup-primary {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-xl px-6 py-3 text-base font-semibold transition-transform duration-150 hover:-translate-y-0.5 active:translate-y-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0;
+    background: hsl(var(--registration-brand));
+    color: hsl(var(--registration-brand-foreground));
+  }
+  .signup-secondary {
+    @apply inline-flex min-h-11 items-center justify-center rounded-xl border border-border bg-secondary px-4 py-3 text-base font-semibold text-foreground hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .signup-link {
+    @apply inline-flex min-h-11 items-center rounded-md px-1 text-base font-semibold underline underline-offset-4 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50;
+    color: hsl(var(--registration-strong));
+  }
+  .signup-close {
+    @apply inline-flex h-11 w-11 items-center justify-center rounded-lg text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring;
+  }
+  .signup-error { color: hsl(var(--registration-error)); border-color: hsl(var(--registration-error) / 0.25); }
+  .signup-checkbox {
+    @apply h-6 w-6 shrink-0 rounded border-input focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2;
+    accent-color: hsl(var(--registration-brand));
+  }
+  .signup-step { @apply flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-card text-base font-semibold text-foreground; }
+  .signup-step-active { background: hsl(var(--registration-brand)); color: hsl(var(--registration-brand-foreground)); border-color: hsl(var(--registration-brand)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signup-primary { transform: none !important; transition: none !important; }
+}
+
 /* Custom scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

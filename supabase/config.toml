@@ -6,3 +6,7 @@ verify_jwt = false
 
 [functions.payment-webhook]
 verify_jwt = false
+
+# Public website registration; native OTP verification and signed tickets are checked in code.
+[functions.website-provider-signup]
+verify_jwt = false

@@ -61,6 +61,9 @@ export interface Provider {
   email: string;
   phone: string;
   businessName?: string;
+  localGovernmentArea?: string | null;
+  termsVersion?: string | null;
+  termsAcceptedAt?: string | null;
   status: ProviderStatus;
   verificationStatus: VerificationStatus;
   specialties: string[];

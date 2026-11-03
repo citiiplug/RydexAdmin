@@ -94,6 +94,9 @@ serve(['GET'], async (req) => {
       data: {
         id: provider.id,
         businessName: provider.business_name || 'Unnamed Business',
+        localGovernmentArea: provider.local_government_area || null,
+        termsVersion: provider.terms_version || null,
+        termsAcceptedAt: provider.terms_accepted_at || null,
         name: userProfile?.name || provider.business_name || 'Provider',
         email: userProfile?.email || '',
         phone: provider.business_phone || userProfile?.phone || 'N/A',
@@ -134,7 +137,7 @@ serve(['GET'], async (req) => {
   // 2. Provider List with Search & Filtering
   // ─────────────────────────────────────────────────────────────
   const { limit, offset } = pagination(url);
-  const search = url.searchParams.get('search')?.trim();
+  const search = url.searchParams.get('search')?.trim().replace(/[,()%]/g, ' ');
   const status = url.searchParams.get('status')?.trim();
   const verificationStatus = url.searchParams.get('verification_status')?.trim();
 
@@ -143,7 +146,7 @@ serve(['GET'], async (req) => {
     .select('*', { count: 'exact' });
 
   if (search) {
-    q = q.or(`business_name.ilike.%${search}%,business_phone.ilike.%${search}%,bio.ilike.%${search}%`);
+    q = q.or(`business_name.ilike.%${search}%,business_phone.ilike.%${search}%,bio.ilike.%${search}%,local_government_area.ilike.%${search}%`);
   }
 
   if (verificationStatus && verificationStatus !== 'all') {
@@ -232,6 +235,9 @@ serve(['GET'], async (req) => {
     return {
       id: p.id,
       businessName: p.business_name || 'Unnamed Business',
+      localGovernmentArea: p.local_government_area || null,
+      termsVersion: p.terms_version || null,
+      termsAcceptedAt: p.terms_accepted_at || null,
       name: u?.name || p.business_name || 'Provider',
       email: u?.email || '',
       phone: p.business_phone || u?.phone || 'N/A',
