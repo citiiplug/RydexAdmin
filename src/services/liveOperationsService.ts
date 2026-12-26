@@ -19,6 +19,14 @@ export interface LiveMapPosition {
   left: string;
 }
 
+export interface RequestLocation {
+  latitude: number;
+  longitude: number;
+  heading?: number;
+  speed?: number;
+  receivedAt: string;
+}
+
 /**
  * Normalizes latitude and longitude to a percentage coordinate for the Lagos operations map.
  * Lagos bounds: Lat ~6.40 to ~6.68, Lng ~3.20 to ~3.65
@@ -171,6 +179,35 @@ export function subscribeToLiveOperations(callbacks: {
   });
 
   return channel;
+}
+
+export function subscribeToRequestLocations(
+  requestIds: string[],
+  onLocation: (requestId: string, location: RequestLocation) => void
+): () => void {
+  const channels = requestIds.map((requestId) =>
+    supabase
+      .channel(`tracking:${requestId}`)
+      .on('broadcast', { event: 'location_update' }, (message) => {
+        const payload = (message as { payload?: Record<string, unknown> }).payload ?? message;
+        const latitude = Number(payload.latitude);
+        const longitude = Number(payload.longitude);
+        if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) return;
+
+        onLocation(requestId, {
+          latitude,
+          longitude,
+          heading: typeof payload.heading === 'number' ? payload.heading : undefined,
+          speed: typeof payload.speed === 'number' ? payload.speed : undefined,
+          receivedAt: new Date().toISOString(),
+        });
+      })
+      .subscribe()
+  );
+
+  return () => {
+    channels.forEach((channel) => void supabase.removeChannel(channel));
+  };
 }
 
 /**

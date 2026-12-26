@@ -78,6 +78,8 @@ export interface Provider {
   location: string;
   joinedAt: string;
   isOnline: boolean;
+  isActive?: boolean;
+  isFlagged?: boolean;
   disputes: number;
   complaints: number;
 }

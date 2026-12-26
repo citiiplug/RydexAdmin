@@ -5,9 +5,11 @@ import {
   getRecentWebhookEvents,
   getRecentRequestEvents,
   subscribeToLiveOperations,
+  subscribeToRequestLocations,
   triggerOperationsWebhook,
   simulatePaymentWebhook,
   type OperationsFeedEvent,
+  type RequestLocation,
 } from '@/services/liveOperationsService';
 import type { ServiceRequest } from '@/types';
 import { toast } from 'sonner';
@@ -32,6 +34,7 @@ export function useLiveOperations() {
   const [selectedJob, setSelectedJob] = useState<ServiceRequest | null>(null);
   const [activeFilter, setActiveFilter] = useState('all');
   const [feedEvents, setFeedEvents] = useState<OperationsFeedEvent[]>([]);
+  const [requestLocations, setRequestLocations] = useState<Record<string, RequestLocation>>({});
   const [realtimeStatus, setRealtimeStatus] = useState<'connected' | 'connecting' | 'disconnected'>('connecting');
   const [soundAlertsEnabled, setSoundAlertsEnabled] = useState(false);
 
@@ -151,6 +154,19 @@ export function useLiveOperations() {
     };
   }, [playAlertSound, refetchRequests, refetchProviders]);
 
+  const trackedRequestIds = requests
+    .filter((request) => !['completed', 'cancelled'].includes(request.status))
+    .map((request) => request.id)
+    .sort()
+    .join(',');
+
+  useEffect(() => {
+    if (!trackedRequestIds) return;
+    return subscribeToRequestLocations(trackedRequestIds.split(','), (requestId, location) => {
+      setRequestLocations((current) => ({ ...current, [requestId]: location }));
+    });
+  }, [trackedRequestIds]);
+
   // Simulation helpers
   const handleSimulateWebhook = async (
     type: 'charge_success' | 'provider_en_route' | 'provider_arrived' | 'emergency_sos',
@@ -160,16 +176,17 @@ export function useLiveOperations() {
 
     if (type === 'charge_success') {
       const ref = `T${Date.now()}`;
-      await simulatePaymentWebhook('charge.success', {
+      const result = await simulatePaymentWebhook('charge.success', {
         reference: ref,
         amount: 4500000,
         currency: 'NGN',
         status: 'success',
         request_id: reqId,
       });
+      if (!result.success) throw new Error(result.error || 'Payment webhook simulation failed');
       toast.success(`Simulated Paystack charge.success webhook for ${ref}`);
     } else if (type === 'provider_en_route' && reqId) {
-      await triggerOperationsWebhook({
+      const result = await triggerOperationsWebhook({
         event: 'request.status_update',
         data: {
           request_id: reqId,
@@ -177,9 +194,10 @@ export function useLiveOperations() {
           event_type: 'provider_en_route',
         },
       });
+      if (!result.success) throw new Error(result.error || 'Provider status simulation failed');
       toast.success('Simulated provider status: En Route');
     } else if (type === 'provider_arrived' && reqId) {
-      await triggerOperationsWebhook({
+      const result = await triggerOperationsWebhook({
         event: 'request.status_update',
         data: {
           request_id: reqId,
@@ -187,15 +205,17 @@ export function useLiveOperations() {
           event_type: 'provider_arrived',
         },
       });
+      if (!result.success) throw new Error(result.error || 'Provider arrival simulation failed');
       toast.success('Simulated provider status: Arrived at Location');
     } else if (type === 'emergency_sos' && reqId) {
-      await triggerOperationsWebhook({
+      const result = await triggerOperationsWebhook({
         event: 'emergency.alert',
         data: {
           request_id: reqId,
           note: 'Operator emergency test signal broadcasted',
         },
       });
+      if (!result.success) throw new Error(result.error || 'Emergency alert simulation failed');
       toast.error('🚨 Simulated Emergency SOS alert broadcasted!');
     }
   };
@@ -209,6 +229,7 @@ export function useLiveOperations() {
     activeFilter,
     setActiveFilter,
     feedEvents,
+    requestLocations,
     realtimeStatus,
     soundAlertsEnabled,
     toggleSoundAlerts: () => setSoundAlertsEnabled((prev) => !prev),

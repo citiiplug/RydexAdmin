@@ -1,41 +1,53 @@
 import { useState } from 'react';
-import { Search, CheckCircle, XCircle, Eye, RefreshCw } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Search, CheckCircle, XCircle, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import AdminLayout from '@/components/layout/AdminLayout';
 import { cn, formatDateTime, formatCurrency } from '@/lib/utils';
+import { decideRefund, getRefunds } from '@/services/financeService';
 import { toast } from 'sonner';
 
-const MOCK_REFUNDS = [
-  { id: 'ref-001', jobId: 'RXD-10498', txId: 'TXN-20261004-0021', customer: 'Babatunde Olanrewaju', provider: 'Kemi Adeyemi', originalAmount: 35000, refundAmount: 35000, reason: 'Poor workmanship — brakes still grinding after service', status: 'under_review', requestedAt: '2026-10-05T09:00:00Z', approvedBy: 'Tunde Fashola', priority: 'high' },
-  { id: 'ref-002', jobId: 'RXD-10445', txId: 'TXN-20261003-0018', customer: 'Dele Adeleke', provider: 'John Okafor', originalAmount: 28000, refundAmount: 14000, reason: 'Partial refund — customer charged for parts not replaced', status: 'approved', requestedAt: '2026-10-04T14:30:00Z', approvedBy: 'Chukwudi Eze', priority: 'medium' },
-  { id: 'ref-003', jobId: 'RXD-10401', txId: 'TXN-20261001-0008', customer: 'Adaeze Okonkwo', provider: 'Emeka Nwosu', originalAmount: 18000, refundAmount: 18000, reason: 'Provider failed to complete service due to lack of parts', status: 'completed', requestedAt: '2026-10-01T11:00:00Z', approvedBy: 'Chukwudi Eze', priority: 'low' },
-  { id: 'ref-004', jobId: 'RXD-10412', txId: 'TXN-20261003-0021', customer: 'Gbenga Afolabi', provider: 'Emeka Nwosu', originalAmount: 95000, refundAmount: 50000, reason: 'Vehicle damaged during service — partial refund requested', status: 'open', requestedAt: '2026-10-03T16:00:00Z', approvedBy: undefined, priority: 'critical' },
-];
-
 const statusColors: Record<string, string> = {
-  open: 'bg-blue-100 text-blue-700',
-  under_review: 'bg-amber-100 text-amber-700',
-  approved: 'bg-green-100 text-green-700',
+  requested: 'bg-amber-100 text-amber-700',
+  approved: 'bg-blue-100 text-blue-700',
   processing: 'bg-purple-100 text-purple-700',
-  completed: 'bg-green-100 text-green-700',
+  processed: 'bg-green-100 text-green-700',
   rejected: 'bg-red-100 text-red-700',
-};
-
-const priorityColors: Record<string, string> = {
-  low: 'bg-gray-100 text-gray-600',
-  medium: 'bg-amber-100 text-amber-700',
-  high: 'bg-orange-100 text-orange-700',
-  critical: 'bg-red-100 text-red-700',
+  failed: 'bg-red-100 text-red-700',
 };
 
 export default function Refunds() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-
-  const filtered = MOCK_REFUNDS.filter((r) => {
-    const matchSearch = !search || r.jobId.toLowerCase().includes(search.toLowerCase()) || r.customer.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = statusFilter === 'all' || r.status === statusFilter;
-    return matchSearch && matchStatus;
+  const queryClient = useQueryClient();
+  const { data: refunds = [], isLoading, error, refetch } = useQuery({
+    queryKey: ['finance', 'refunds'],
+    queryFn: getRefunds,
+    refetchInterval: 30000,
   });
+  const decisionMutation = useMutation({
+    mutationFn: decideRefund,
+    onSuccess: (response) => {
+      toast.success(`Refund ${response.data.status}`);
+      queryClient.invalidateQueries({ queryKey: ['finance', 'refunds'] });
+    },
+    onError: (err: Error) => toast.error(err.message || 'Refund action failed'),
+  });
+
+  const filtered = refunds.filter((refund) => {
+    const terms = [refund.id, refund.request_id ?? '', refund.requested_by ?? '', refund.payment_id];
+    const matchesSearch = !search || terms.some((term) => term.toLowerCase().includes(search.toLowerCase()));
+    return matchesSearch && (statusFilter === 'all' || refund.status === statusFilter);
+  });
+  const amountFor = (status: string) => refunds
+    .filter((refund) => refund.status === status)
+    .reduce((sum, refund) => sum + Number(refund.amount_minor || 0), 0) / 100;
+
+  const actOnRefund = (refundId: string, decision: 'approve' | 'reject') => {
+    const notes = decision === 'reject' ? window.prompt('Enter the reason for rejecting this refund:')?.trim() : undefined;
+    if (decision === 'reject' && !notes) return;
+    if (decision === 'approve' && !window.confirm('Approve and submit this refund for processing?')) return;
+    decisionMutation.mutate({ refund_id: refundId, decision, notes });
+  };
 
   return (
     <AdminLayout>
@@ -44,97 +56,70 @@ export default function Refunds() {
           <h1 className="page-title">Refund Management</h1>
           <p className="page-subtitle">Review and process customer refund requests</p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-700">
-            18 Pending Action
-          </div>
-        </div>
+        <button onClick={() => refetch()} disabled={isLoading} className="btn-secondary"><RefreshCw className="w-4 h-4" /> Refresh</button>
       </div>
 
-      {/* Stats */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {[
-          { label: 'Total Requested', count: '₦658K', bg: 'bg-white' },
-          { label: 'Pending Review', count: 8, bg: 'bg-amber-50 border-amber-200', color: 'text-amber-700' },
-          { label: 'Approved', count: 6, bg: 'bg-green-50 border-green-200', color: 'text-green-700' },
-          { label: 'Completed', count: 142, bg: 'bg-green-50 border-green-200', color: 'text-green-700' },
-          { label: 'Rejected', count: 34, bg: 'bg-red-50 border-red-200', color: 'text-red-700' },
-        ].map((s) => (
-          <div key={s.label} className={cn('rounded-xl p-4 border', s.bg)}>
-            <div className={cn('text-2xl font-bold', s.color ?? 'text-foreground')}>{s.count}</div>
-            <div className="text-xs text-muted-foreground">{s.label}</div>
+          { label: 'Loaded Requests', value: refunds.length, color: 'text-foreground', bg: 'bg-white' },
+          { label: 'Requested', value: formatCurrency(amountFor('requested')), color: 'text-amber-700', bg: 'bg-amber-50 border-amber-200' },
+          { label: 'Processing', value: formatCurrency(amountFor('processing')), color: 'text-purple-700', bg: 'bg-purple-50 border-purple-200' },
+          { label: 'Processed', value: formatCurrency(amountFor('processed')), color: 'text-green-700', bg: 'bg-green-50 border-green-200' },
+        ].map((stat) => (
+          <div key={stat.label} className={cn('rounded-xl p-4 border', stat.bg)}>
+            <div className={cn('text-2xl font-bold', stat.color)}>{stat.value}</div>
+            <div className="text-xs text-muted-foreground">{stat.label}</div>
           </div>
         ))}
       </div>
 
-      {/* Filters */}
       <div className="section-card mb-6">
         <div className="p-4 flex flex-wrap gap-3">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by job ID, customer..." className="input-field pl-9" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search request, refund, or payment ID..." className="input-field pl-9" />
           </div>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input-field w-auto min-w-[160px]">
-            <option value="all">All Status</option>
-            <option value="open">Open</option>
-            <option value="under_review">Under Review</option>
-            <option value="approved">Approved</option>
-            <option value="completed">Completed</option>
-            <option value="rejected">Rejected</option>
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="input-field w-auto min-w-[160px]">
+            <option value="all">All Statuses</option>
+            {['requested', 'approved', 'rejected', 'processing', 'processed', 'failed'].map((status) => <option key={status}>{status}</option>)}
           </select>
         </div>
       </div>
 
-      {/* Table */}
       <div className="section-card">
-        <div className="overflow-x-auto">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Job ID</th>
-                <th>Customer</th>
-                <th>Provider</th>
-                <th>Original</th>
-                <th>Refund Amount</th>
-                <th>Reason</th>
-                <th>Priority</th>
-                <th>Status</th>
-                <th>Requested</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filtered.map((refund) => (
-                <tr key={refund.id}>
-                  <td className="font-mono text-xs font-bold text-primary">{refund.jobId}</td>
-                  <td className="text-sm font-medium">{refund.customer}</td>
-                  <td className="text-sm">{refund.provider}</td>
-                  <td className="text-sm">{formatCurrency(refund.originalAmount)}</td>
-                  <td className="text-sm font-semibold text-destructive">{formatCurrency(refund.refundAmount)}</td>
-                  <td className="text-xs text-muted-foreground max-w-[200px] truncate">{refund.reason}</td>
-                  <td><span className={cn('status-badge', priorityColors[refund.priority])}>{refund.priority}</span></td>
-                  <td><span className={cn('status-badge', statusColors[refund.status])}>{refund.status.replace('_', ' ')}</span></td>
-                  <td className="text-xs text-muted-foreground whitespace-nowrap">{formatDateTime(refund.requestedAt)}</td>
-                  <td>
-                    <div className="flex items-center gap-1">
-                      <button className="p-1.5 rounded hover:bg-muted" title="View"><Eye className="w-3.5 h-3.5 text-muted-foreground" /></button>
-                      {(refund.status === 'open' || refund.status === 'under_review') && (
-                        <>
-                          <button onClick={() => toast.success(`Refund for ${refund.jobId} approved`)} className="p-1.5 rounded hover:bg-green-50" title="Approve">
-                            <CheckCircle className="w-3.5 h-3.5 text-green-600" />
-                          </button>
-                          <button onClick={() => toast.error(`Refund for ${refund.jobId} rejected`)} className="p-1.5 rounded hover:bg-red-50" title="Reject">
-                            <XCircle className="w-3.5 h-3.5 text-red-600" />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {isLoading ? (
+          <div className="py-16 flex justify-center"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>
+        ) : error ? (
+          <div className="py-12 text-center text-sm text-destructive"><AlertCircle className="w-5 h-5 inline mr-2" />Failed to load refunds: {(error as Error).message}</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead><tr><th>Request ID</th><th>Customer ID</th><th>Payment ID</th><th>Original Amount</th><th>Refund Amount</th><th>Reason</th><th>Status</th><th>Requested</th><th>Actions</th></tr></thead>
+              <tbody>
+                {filtered.map((refund) => (
+                  <tr key={refund.id}>
+                    <td className="font-mono text-xs text-primary">{refund.request_id?.slice(0, 10) || '—'}</td>
+                    <td className="font-mono text-xs">{refund.payments?.customer_id?.slice(0, 10) || refund.requested_by?.slice(0, 10) || '—'}</td>
+                    <td className="font-mono text-xs">{refund.payment_id.slice(0, 10)}</td>
+                    <td className="text-sm">{refund.payments?.amount_minor == null ? '—' : formatCurrency(Number(refund.payments.amount_minor) / 100)}</td>
+                    <td className="text-sm font-semibold text-destructive">{formatCurrency(Number(refund.amount_minor) / 100)}</td>
+                    <td className="text-xs text-muted-foreground max-w-[200px] truncate" title={refund.reason || ''}>{refund.reason || 'No reason provided'}</td>
+                    <td><span className={cn('status-badge', statusColors[refund.status] || 'bg-muted')}>{refund.status}</span></td>
+                    <td className="text-xs text-muted-foreground whitespace-nowrap">{formatDateTime(refund.created_at)}</td>
+                    <td><div className="flex items-center gap-2">
+                      {refund.status === 'requested' && <>
+                        <button disabled={decisionMutation.isPending} onClick={() => actOnRefund(refund.id, 'approve')} className="p-1.5 rounded hover:bg-green-50" title="Approve refund"><CheckCircle className="w-3.5 h-3.5 text-green-600" /></button>
+                        <button disabled={decisionMutation.isPending} onClick={() => actOnRefund(refund.id, 'reject')} className="p-1.5 rounded hover:bg-red-50" title="Reject refund"><XCircle className="w-3.5 h-3.5 text-red-600" /></button>
+                      </>}
+                    </div></td>
+                  </tr>
+                ))}
+                {filtered.length === 0 && <tr><td colSpan={9} className="py-10 text-center text-sm text-muted-foreground">No refunds match this filter.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="px-4 py-3 border-t border-border text-xs text-muted-foreground">Showing up to 100 latest refund records.</div>
       </div>
     </AdminLayout>
   );

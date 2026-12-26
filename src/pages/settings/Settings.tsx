@@ -1,8 +1,12 @@
-import { useState } from 'react';
-import { Settings as SettingsIcon, Save, Globe, DollarSign, Bell, Wrench, Shield } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Settings as SettingsIcon, Save, Globe, DollarSign, Bell, Wrench, Shield, Loader2, AlertCircle } from 'lucide-react';
 import AdminLayout from '@/components/layout/AdminLayout';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
+import { useAuth } from '@/hooks/useAuth';
+import { getPlatformSettings, updatePlatformSettings, type PlatformSettings } from '@/services/platformSettingsService';
+import { sendAdminNotification, type NotificationAudience, type NotificationCategory } from '@/services/notificationService';
 
 type SettingsTab = 'platform' | 'finance' | 'operations' | 'notifications' | 'security';
 
@@ -16,25 +20,89 @@ const tabs: { id: SettingsTab; label: string; icon: React.ComponentType<{ classN
 
 export default function Settings() {
   const [activeTab, setActiveTab] = useState<SettingsTab>('platform');
+  const [currency, setCurrency] = useState('NGN');
   const [commission, setCommission] = useState('10');
-  const [matchRadius, setMatchRadius] = useState('20');
+  const [towingCommission, setTowingCommission] = useState('8');
+  const [diagnosisFee, setDiagnosisFee] = useState('5000');
+  const [refundThreshold, setRefundThreshold] = useState('10000');
+  const [audience, setAudience] = useState<NotificationAudience>('all_customers');
+  const [userIds, setUserIds] = useState('');
+  const [notificationCategory, setNotificationCategory] = useState<NotificationCategory>('service');
+  const [notificationTitle, setNotificationTitle] = useState('');
+  const [notificationBody, setNotificationBody] = useState('');
+  const [sendPush, setSendPush] = useState(true);
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const canEdit = user?.role === 'super_admin' || user?.role === 'finance_admin';
+  const canSendNotifications = ['super_admin', 'content_admin', 'support_admin'].includes(user?.role ?? '');
+  const { data: settings, isLoading, error } = useQuery({
+    queryKey: ['platform-settings'],
+    queryFn: getPlatformSettings,
+  });
+  const saveMutation = useMutation({
+    mutationFn: updatePlatformSettings,
+    onSuccess: async (_saved, variables) => {
+      await queryClient.invalidateQueries({ queryKey: ['platform-settings'] });
+      toast.success(`Saved ${Object.keys(variables).length} platform setting${Object.keys(variables).length === 1 ? '' : 's'}`);
+    },
+    onError: (saveError: Error) => toast.error(saveError.message || 'Could not save settings'),
+  });
+  const notificationMutation = useMutation({
+    mutationFn: sendAdminNotification,
+    onSuccess: (result) => {
+      toast.success(`Sent to ${result.recipients} recipients${result.skipped_opt_out ? `; ${result.skipped_opt_out} opted out` : ''}`);
+      setNotificationTitle('');
+      setNotificationBody('');
+      setUserIds('');
+    },
+    onError: (sendError: Error) => toast.error(sendError.message || 'Could not send notification'),
+  });
+
+  useEffect(() => {
+    if (!settings) return;
+    setCurrency(settings.currency ?? 'NGN');
+    setCommission(String(settings.commission_rate_percent ?? 10));
+    setTowingCommission(String(settings.towing_commission_rate_percent ?? 8));
+    setDiagnosisFee(String(Number(settings.diagnosis_fee_minor ?? 500000) / 100));
+    setRefundThreshold(String(Number(settings.auto_approve_refund_below_minor ?? 1000000) / 100));
+  }, [settings]);
+
+  const save = (changes: Partial<PlatformSettings>) => saveMutation.mutate(changes);
+  const unableMessage = 'This area is not exposed by the current platform-settings API, so changes cannot be saved here.';
+  const submitNotification = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const recipients = userIds.split(',').map((id) => id.trim()).filter(Boolean);
+    if (audience === 'user' && recipients.length === 0) {
+      toast.error('Enter at least one recipient user ID');
+      return;
+    }
+    notificationMutation.mutate({
+      audience,
+      user_ids: audience === 'user' ? recipients : undefined,
+      category: notificationCategory,
+      title: notificationTitle.trim(),
+      body: notificationBody.trim(),
+      push: sendPush,
+    });
+  };
 
   return (
     <AdminLayout>
       <div className="page-header">
         <div>
           <h1 className="page-title">System Settings</h1>
-          <p className="page-subtitle">Configure platform behaviour, fees, and operational parameters</p>
+          <p className="page-subtitle">Configure platform values managed by the backend</p>
         </div>
       </div>
 
       <div className="section-card mb-4 p-4 flex items-start gap-3 bg-amber-50 border border-amber-200">
         <SettingsIcon className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-        <p className="text-xs text-amber-700">Changes to financial settings do not retroactively affect completed transactions. All configuration changes are logged in the audit trail.</p>
+        <p className="text-xs text-amber-700">Financial values are read from Supabase. Each saved change is validated and audit-logged by the server.</p>
       </div>
 
+      {error && <div className="mb-4 p-3 rounded-lg bg-red-50 text-sm text-red-700"><AlertCircle className="w-4 h-4 inline mr-2" />Could not load settings: {(error as Error).message}</div>}
+
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
-        {/* Tabs */}
         <div className="section-card p-2 h-fit">
           {tabs.map((tab) => (
             <button
@@ -45,196 +113,117 @@ export default function Settings() {
                 activeTab === tab.id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:bg-muted'
               )}
             >
-              <tab.icon className="w-4 h-4" />
-              {tab.label}
+              <tab.icon className="w-4 h-4" />{tab.label}
             </button>
           ))}
         </div>
 
-        {/* Content */}
-        <div className="lg:col-span-3 space-y-4">
+        <div className="lg:col-span-3">
           {activeTab === 'platform' && (
             <div className="section-card p-6 space-y-4">
               <h3 className="section-card-title">Platform Settings</h3>
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Platform Name</label>
-                  <input defaultValue="RYDEX" className="input-field" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Support Email</label>
-                  <input defaultValue="support@rydex.ng" className="input-field" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Currency</label>
-                  <select defaultValue="NGN" className="input-field">
-                    <option value="NGN">Nigerian Naira (₦)</option>
-                    <option value="USD">US Dollar ($)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Timezone</label>
-                  <select defaultValue="Africa/Lagos" className="input-field">
-                    <option value="Africa/Lagos">Africa/Lagos (WAT)</option>
-                    <option value="UTC">UTC</option>
-                  </select>
-                </div>
-                <div className="col-span-2">
-                  <label className="block text-sm font-medium mb-1.5">Support Phone</label>
-                  <input defaultValue="+234 800 RYDEX NG" className="input-field" />
-                </div>
+              <div className="max-w-md">
+                <label className="block text-sm font-medium mb-1.5">Currency</label>
+                <select value={currency} onChange={(event) => setCurrency(event.target.value)} className="input-field" disabled={isLoading}>
+                  <option value="NGN">Nigerian Naira (NGN)</option>
+                  <option value="USD">US Dollar (USD)</option>
+                </select>
               </div>
-              <button onClick={() => toast.success('Platform settings saved successfully')} className="btn-primary">
-                <Save className="w-4 h-4" /> Save Changes
+              <button onClick={() => save({ currency })} disabled={!canEdit || isLoading || saveMutation.isPending} className="btn-primary disabled:opacity-50">
+                {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save Currency
               </button>
+              {!canEdit && <p className="text-xs text-muted-foreground">Only finance admins and super admins can change settings.</p>}
             </div>
           )}
 
           {activeTab === 'finance' && (
-            <div className="space-y-4">
-              <div className="section-card p-6 space-y-4">
-                <h3 className="section-card-title">Commission Settings</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1.5">General Commission Rate (%)</label>
-                    <input type="number" value={commission} onChange={(e) => setCommission(e.target.value)} className="input-field" min="0" max="100" step="0.5" />
-                    <p className="text-xs text-muted-foreground mt-1">Current: {commission}% of gross transaction value</p>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1.5">Towing Commission Rate (%)</label>
-                    <input type="number" defaultValue="8" className="input-field" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1.5">Diagnosis Fee (₦)</label>
-                    <input type="number" defaultValue="5000" className="input-field" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1.5">Settlement Hold Period (hours)</label>
-                    <input type="number" defaultValue="24" className="input-field" />
-                  </div>
-                </div>
-                <div className="p-3 rounded-lg bg-amber-50 border border-amber-200 text-xs text-amber-700">
-                  Commission changes apply to new transactions only. All historical transactions remain unchanged.
-                </div>
-                <button onClick={() => toast.success('Finance settings saved. Effective on next transaction.')} className="btn-primary">
-                  <Save className="w-4 h-4" /> Save Commission Settings
-                </button>
-              </div>
-
-              <div className="section-card p-6 space-y-4">
-                <h3 className="section-card-title">Refund Policy</h3>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium mb-1.5">Refund Request Window (days)</label>
-                    <input type="number" defaultValue="7" className="input-field" />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium mb-1.5">Auto-approve Refunds Below (₦)</label>
-                    <input type="number" defaultValue="5000" className="input-field" />
-                  </div>
-                </div>
-                <button onClick={() => toast.success('Refund settings saved')} className="btn-primary">
-                  <Save className="w-4 h-4" /> Save Refund Settings
-                </button>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'operations' && (
-            <div className="section-card p-6 space-y-4">
-              <h3 className="section-card-title">Operational Settings</h3>
+            <div className="section-card p-6 space-y-5">
+              <h3 className="section-card-title">Finance Settings</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1.5">Default Matching Radius (km)</label>
-                  <input type="number" value={matchRadius} onChange={(e) => setMatchRadius(e.target.value)} className="input-field" />
+                  <label className="block text-sm font-medium mb-1.5">General Commission Rate (%)</label>
+                  <input type="number" value={commission} onChange={(event) => setCommission(event.target.value)} className="input-field" min="0" max="100" step="0.5" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1.5">Provider Response Timeout (mins)</label>
-                  <input type="number" defaultValue="3" className="input-field" />
+                  <label className="block text-sm font-medium mb-1.5">Towing Commission Rate (%)</label>
+                  <input type="number" value={towingCommission} onChange={(event) => setTowingCommission(event.target.value)} className="input-field" min="0" max="100" step="0.5" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1.5">Max Provider Offers Per Request</label>
-                  <input type="number" defaultValue="5" className="input-field" />
+                  <label className="block text-sm font-medium mb-1.5">Diagnosis Fee (NGN)</label>
+                  <input type="number" value={diagnosisFee} onChange={(event) => setDiagnosisFee(event.target.value)} className="input-field" min="0" step="100" />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1.5">Auto-cancel Unmatched Request (mins)</label>
-                  <input type="number" defaultValue="15" className="input-field" />
+                  <label className="block text-sm font-medium mb-1.5">Auto-approve Refunds Below (NGN)</label>
+                  <input type="number" value={refundThreshold} onChange={(event) => setRefundThreshold(event.target.value)} className="input-field" min="0" step="100" />
                 </div>
               </div>
-              <button onClick={() => toast.success('Operational settings saved')} className="btn-primary">
-                <Save className="w-4 h-4" /> Save Settings
+              <p className="text-xs text-muted-foreground">Amounts are sent to the API in minor currency units. Commission changes apply to new transactions.</p>
+              <button
+                onClick={() => save({
+                  commission_rate_percent: Number(commission),
+                  towing_commission_rate_percent: Number(towingCommission),
+                  diagnosis_fee_minor: Math.round(Number(diagnosisFee) * 100),
+                  auto_approve_refund_below_minor: Math.round(Number(refundThreshold) * 100),
+                })}
+                disabled={!canEdit || isLoading || saveMutation.isPending}
+                className="btn-primary disabled:opacity-50"
+              >
+                {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />} Save Finance Settings
               </button>
+              {!canEdit && <p className="text-xs text-muted-foreground">Only finance admins and super admins can change settings.</p>}
             </div>
           )}
 
           {activeTab === 'notifications' && (
-            <div className="section-card p-6 space-y-4">
-              <h3 className="section-card-title">Notification Channels</h3>
-              {[
-                { label: 'Push Notifications', desc: 'In-app push alerts for customers and providers', enabled: true },
-                { label: 'Email Notifications', desc: 'Transactional and marketing emails', enabled: true },
-                { label: 'SMS Notifications', desc: 'SMS for critical alerts (OTP, job updates)', enabled: true },
-                { label: 'Admin Email Alerts', desc: 'Critical admin alerts (high disputes, failed payments)', enabled: true },
-              ].map((ch, i) => (
-                <div key={i} className="flex items-center justify-between p-4 rounded-lg border border-border">
-                  <div>
-                    <div className="font-medium text-sm">{ch.label}</div>
-                    <div className="text-xs text-muted-foreground">{ch.desc}</div>
-                  </div>
-                  <label className="relative inline-flex items-center cursor-pointer">
-                    <input type="checkbox" defaultChecked={ch.enabled} className="sr-only peer" />
-                    <div className="w-11 h-6 bg-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary" />
-                  </label>
-                </div>
-              ))}
-              <button onClick={() => toast.success('Notification settings saved')} className="btn-primary">
-                <Save className="w-4 h-4" /> Save Settings
-              </button>
-            </div>
-          )}
-
-          {activeTab === 'security' && (
-            <div className="section-card p-6 space-y-4">
-              <h3 className="section-card-title">Security Configuration</h3>
+            <form onSubmit={submitNotification} className="section-card p-6 space-y-4">
+              <h3 className="section-card-title">Send Notification</h3>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-sm font-medium mb-1.5">Admin Session Timeout (minutes)</label>
-                  <input type="number" defaultValue="60" className="input-field" />
+                  <label className="block text-sm font-medium mb-1.5">Audience</label>
+                  <select value={audience} onChange={(event) => setAudience(event.target.value as NotificationAudience)} className="input-field">
+                    <option value="all_customers">All customers</option>
+                    <option value="all_providers">All providers</option>
+                    <option value="user">Specific users</option>
+                  </select>
                 </div>
                 <div>
-                  <label className="block text-sm font-medium mb-1.5">Max Login Attempts</label>
-                  <input type="number" defaultValue="5" className="input-field" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Password Minimum Length</label>
-                  <input type="number" defaultValue="10" className="input-field" />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1.5">Password Expiry (days)</label>
-                  <input type="number" defaultValue="90" className="input-field" />
+                  <label className="block text-sm font-medium mb-1.5">Category</label>
+                  <select value={notificationCategory} onChange={(event) => setNotificationCategory(event.target.value as NotificationCategory)} className="input-field">
+                    <option value="service">Service</option>
+                    <option value="chat">Chat</option>
+                    <option value="marketing">Marketing</option>
+                  </select>
                 </div>
               </div>
-              <div className="space-y-3">
-                {[
-                  { label: 'Require Two-Factor Authentication', desc: 'Enforce 2FA for all admin accounts' },
-                  { label: 'IP Allowlist', desc: 'Restrict admin access to specific IP ranges' },
-                  { label: 'Audit All Actions', desc: 'Log every administrative action (recommended)' },
-                ].map((opt, i) => (
-                  <div key={i} className="flex items-center justify-between p-3 rounded-lg border border-border">
-                    <div>
-                      <div className="font-medium text-sm">{opt.label}</div>
-                      <div className="text-xs text-muted-foreground">{opt.desc}</div>
-                    </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input type="checkbox" defaultChecked className="sr-only peer" />
-                      <div className="w-11 h-6 bg-muted peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary" />
-                    </label>
-                  </div>
-                ))}
+              {audience === 'user' && <div>
+                <label className="block text-sm font-medium mb-1.5">Recipient user IDs</label>
+                <input value={userIds} onChange={(event) => setUserIds(event.target.value)} className="input-field" placeholder="UUIDs separated by commas" />
+              </div>}
+              <div>
+                <label className="block text-sm font-medium mb-1.5">Title</label>
+                <input value={notificationTitle} onChange={(event) => setNotificationTitle(event.target.value)} className="input-field" maxLength={120} required />
               </div>
-              <button onClick={() => toast.success('Security settings saved')} className="btn-primary">
-                <Save className="w-4 h-4" /> Save Security Settings
+              <div>
+                <label className="block text-sm font-medium mb-1.5">Message</label>
+                <textarea value={notificationBody} onChange={(event) => setNotificationBody(event.target.value)} className="input-field min-h-24" maxLength={500} required />
+              </div>
+              <label className="flex items-center gap-2 text-sm">
+                <input type="checkbox" checked={sendPush} onChange={(event) => setSendPush(event.target.checked)} /> Send push notification
+              </label>
+              <button type="submit" disabled={!canSendNotifications || notificationMutation.isPending || !notificationTitle.trim() || !notificationBody.trim()} className="btn-primary disabled:opacity-50">
+                {notificationMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Bell className="w-4 h-4" />} Send Notification
               </button>
+              {!canSendNotifications && <p className="text-xs text-muted-foreground">Only content admins, support admins, and super admins can send notifications.</p>}
+            </form>
+          )}
+
+          {['operations', 'security'].includes(activeTab) && (
+            <div className="section-card p-6 space-y-3">
+              <h3 className="section-card-title">{tabs.find((tab) => tab.id === activeTab)?.label} Settings</h3>
+              <div className="flex items-start gap-3 p-4 rounded-lg border border-border bg-muted/30">
+                <AlertCircle className="w-4 h-4 text-muted-foreground mt-0.5" />
+                <p className="text-sm text-muted-foreground">{unableMessage}</p>
+              </div>
             </div>
           )}
         </div>

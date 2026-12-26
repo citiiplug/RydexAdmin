@@ -1,5 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ArrowLeft,
   Phone,
@@ -17,11 +18,163 @@ import {
   AlertCircle,
   X,
   Flag,
+  Send,
+  Loader2,
+  ChevronDown,
 } from 'lucide-react';
 import AdminLayout from '@/components/layout/AdminLayout';
-import { cn, formatDate, formatCurrency } from '@/lib/utils';
+import { cn, formatDate, formatDateTime, formatCurrency } from '@/lib/utils';
 import { useCustomerDetail } from '@/hooks/useCustomers';
+import { useAuth } from '@/hooks/useAuth';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { getChatHistory, markChatRead, sendChatMessage, subscribeToChat } from '@/services/chatService';
+import type { ChatMessage } from '@/services/chatService';
+import type { ServiceRequest } from '@/types';
 import { toast } from 'sonner';
+
+function ChatDialog({
+  open,
+  onOpenChange,
+  customerName,
+  requests,
+  requestId,
+  onRequestChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  customerName: string;
+  requests: ServiceRequest[];
+  requestId: string;
+  onRequestChange: (id: string) => void;
+}) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const [draft, setDraft] = useState('');
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  const { data: messages = [], isLoading, error } = useQuery({
+    queryKey: ['chat-messages', requestId],
+    queryFn: () => getChatHistory(requestId),
+    enabled: open && Boolean(requestId),
+    refetchInterval: open && requestId ? 5000 : false,
+  });
+  const sendMutation = useMutation({
+    mutationFn: (content: string) => sendChatMessage(requestId, content),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['chat-messages', requestId] }),
+    onError: (sendError: Error) => toast.error(sendError.message || 'Message could not be sent'),
+  });
+
+  useEffect(() => {
+    if (!open || !requestId) return;
+    return subscribeToChat(requestId, () => {
+      queryClient.invalidateQueries({ queryKey: ['chat-messages', requestId] });
+    });
+  }, [open, requestId, queryClient]);
+
+  useEffect(() => {
+    if (open && requestId && !isLoading && !error) {
+      markChatRead(requestId).catch((readError: Error) => {
+        console.warn('Could not mark chat messages as read:', readError.message);
+      });
+    }
+  }, [open, requestId, isLoading, error]);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages.length]);
+
+  const handleSend = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const content = draft.trim();
+    if (!content || !requestId) return;
+    try {
+      await sendMutation.mutateAsync(content);
+      setDraft('');
+    } catch {
+      // Mutation error is surfaced through the toast handler.
+    }
+  };
+
+  const selectedRequest = requests.find((request) => request.id === requestId);
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="flex h-[min(80vh,720px)] max-w-2xl flex-col gap-0 overflow-hidden p-0">
+        <DialogHeader className="border-b border-border p-5 pr-12">
+          <DialogTitle>Message {customerName}</DialogTitle>
+          <DialogDescription>Conversation attached to a service request</DialogDescription>
+          {requests.length > 0 && (
+            <label className="relative mt-3 block max-w-lg">
+              <span className="sr-only">Select service request conversation</span>
+              <select
+                value={requestId}
+                onChange={(event) => onRequestChange(event.target.value)}
+                className="input-field appearance-none pr-9"
+              >
+                {requests.map((request) => (
+                  <option key={request.id} value={request.id}>
+                    {request.id.slice(0, 8)} · {request.status.replace(/_/g, ' ')} · {request.problem || request.serviceType}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            </label>
+          )}
+        </DialogHeader>
+
+        {!selectedRequest ? (
+          <div className="flex flex-1 items-center justify-center p-8 text-center text-sm text-muted-foreground">
+            In-app messages require a service request. This customer has no request history to open a conversation.
+          </div>
+        ) : (
+          <>
+            <div className="flex-1 space-y-3 overflow-y-auto bg-muted/20 p-5">
+              {isLoading && <div className="flex justify-center py-8"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>}
+              {error && <div className="rounded-lg border border-destructive/20 bg-destructive/5 p-3 text-sm text-destructive">Could not load messages: {(error as Error).message}</div>}
+              {!isLoading && !error && messages.length === 0 && (
+                <p className="py-10 text-center text-sm text-muted-foreground">No messages in this request yet.</p>
+              )}
+              {messages.map((message: ChatMessage) => {
+                const ownMessage = message.sender_id === user?.id || message.sender_type === 'admin';
+                const content = message.content ?? message.body ?? message.message ?? '';
+                return (
+                  <div key={message.id} className={cn('flex', ownMessage ? 'justify-end' : 'justify-start')}>
+                    <div className={cn('max-w-[85%] rounded-lg px-3 py-2', ownMessage ? 'bg-primary text-primary-foreground' : 'bg-white border border-border')}>
+                      <div className="mb-1 text-[10px] font-semibold opacity-75">{ownMessage ? 'You' : message.sender_type || 'Customer / Provider'}</div>
+                      {message.image_url && <img src={message.image_url} alt="Chat attachment" className="mb-2 max-h-48 rounded object-contain" />}
+                      {content && <p className="whitespace-pre-wrap break-words text-sm">{content}</p>}
+                      <time className="mt-1 block text-right text-[10px] opacity-70">{formatDateTime(message.created_at)}</time>
+                    </div>
+                  </div>
+                );
+              })}
+              <div ref={messagesEndRef} />
+            </div>
+
+            <form onSubmit={handleSend} className="flex items-end gap-2 border-t border-border bg-background p-4">
+              <textarea
+                value={draft}
+                onChange={(event) => setDraft(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.shiftKey) {
+                    event.preventDefault();
+                    event.currentTarget.form?.requestSubmit();
+                  }
+                }}
+                maxLength={2000}
+                rows={2}
+                placeholder="Write a message..."
+                className="input-field min-h-11 flex-1 resize-none"
+              />
+              <button type="submit" disabled={!draft.trim() || sendMutation.isPending || Boolean(error)} className="btn-primary h-11 px-4 disabled:opacity-50" aria-label="Send message">
+                {sendMutation.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              </button>
+            </form>
+          </>
+        )}
+      </DialogContent>
+    </Dialog>
+  );
+}
 
 export default function CustomerDetail() {
   const { id } = useParams<{ id: string }>();
@@ -40,6 +193,8 @@ export default function CustomerDetail() {
   const [actionType, setActionType] = useState<'suspend' | 'flag'>('suspend');
   const [actionReason, setActionReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isChatOpen, setIsChatOpen] = useState(false);
+  const [chatRequestId, setChatRequestId] = useState('');
 
   // Internal Notes State (Persisted locally in localStorage per customer)
   const [notes, setNotes] = useState(() => {
@@ -125,9 +280,22 @@ export default function CustomerDetail() {
   }[customer.status] ?? 'bg-gray-100 text-gray-700';
 
   const customerRequests = customer.serviceHistory || [];
+  const openChat = () => {
+    const preferredRequest = customerRequests.find((request) => !['completed', 'cancelled'].includes(request.status)) ?? customerRequests[0];
+    setChatRequestId(preferredRequest?.id ?? '');
+    setIsChatOpen(true);
+  };
 
   return (
     <AdminLayout>
+      <ChatDialog
+        open={isChatOpen}
+        onOpenChange={setIsChatOpen}
+        customerName={customer.name}
+        requests={customerRequests}
+        requestId={chatRequestId}
+        onRequestChange={setChatRequestId}
+      />
       {/* Header */}
       <div className="flex flex-wrap items-center gap-3 mb-6">
         <button
@@ -269,9 +437,7 @@ export default function CustomerDetail() {
 
           <div className="mt-6 space-y-2">
             <button
-              onClick={() => {
-                if (customer.email) window.location.href = `mailto:${customer.email}`;
-              }}
+              onClick={openChat}
               className="w-full btn-secondary justify-center"
             >
               <MessageSquare className="w-4 h-4" /> Contact Customer

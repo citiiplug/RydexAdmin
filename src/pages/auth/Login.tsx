@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Eye, EyeOff, Shield, AlertCircle, Loader2, CheckCircle, Mail, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/lib/supabase';
+import ThemeToggle from '@/components/ThemeToggle';
 import { toast } from 'sonner';
 
 type View = 'login' | 'forgot' | 'forgot-sent';
@@ -67,10 +68,10 @@ export default function Login() {
   if (isLoading) return null;
 
   return (
-    <div className="min-h-screen flex" style={{ background: 'hsl(var(--sidebar-background))' }}>
+    <div className="min-h-screen flex bg-background text-foreground">
 
       {/* ── Left Branding Panel ── */}
-      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 relative overflow-hidden">
+      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 relative overflow-hidden" style={{ background: 'hsl(var(--sidebar-background))' }}>
         <div className="absolute inset-0 opacity-5">
           <div className="absolute top-0 right-0 w-96 h-96 rounded-full" style={{ background: 'hsl(var(--primary))', transform: 'translate(30%, -30%)' }} />
           <div className="absolute bottom-0 left-0 w-80 h-80 rounded-full" style={{ background: 'hsl(var(--primary))', transform: 'translate(-30%, 30%)' }} />
@@ -100,7 +101,7 @@ export default function Login() {
               { label: 'Revenue Today', value: '₦2.84M', icon: '💰' },
               { label: 'Completed Jobs', value: '412', icon: '✅' },
             ].map((stat) => (
-              <div key={stat.label} className="rounded-xl p-4" style={{ background: 'hsl(220 25% 14%)' }}>
+              <div key={stat.label} className="rounded-xl p-4" style={{ background: 'hsl(224 48% 23%)' }}>
                 <div className="text-xl mb-1">{stat.icon}</div>
                 <div className="text-xl font-bold text-white">{stat.value}</div>
                 <div className="text-xs" style={{ color: 'hsl(220 10% 55%)' }}>{stat.label}</div>
@@ -116,24 +117,25 @@ export default function Login() {
       </div>
 
       {/* ── Right Form Panel ── */}
-      <div className="w-full lg:w-1/2 flex items-center justify-center p-8">
+      <div className="relative w-full lg:w-1/2 flex items-center justify-center p-8">
+        <ThemeToggle className="absolute right-6 top-6 border-border bg-background text-foreground hover:bg-muted" />
         <div className="w-full max-w-md">
           {/* Mobile logo */}
           <div className="flex items-center gap-2 mb-8 lg:hidden">
             <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'hsl(var(--primary))' }}>
               <span className="text-white font-black text-sm">R</span>
             </div>
-            <span className="font-black text-white text-xl">RYDEX</span>
+            <span className="font-black text-foreground text-xl">RYDEX</span>
           </div>
 
-          <div className="rounded-2xl p-8" style={{ background: 'hsl(220 25% 12%)', border: '1px solid hsl(220 25% 18%)' }}>
+          <div className="rounded-2xl border border-border bg-card p-8 text-card-foreground shadow-xl">
 
             {/* ── VIEW: LOGIN ── */}
             {view === 'login' && (
               <>
                 <div className="mb-6">
-                  <h2 className="text-2xl font-bold text-white">Welcome back</h2>
-                  <p className="text-sm mt-1" style={{ color: 'hsl(220 10% 55%)' }}>Sign in to your admin account</p>
+                  <h2 className="text-2xl font-bold text-foreground">Welcome back</h2>
+                  <p className="text-sm mt-1 text-muted-foreground">Sign in to your admin account</p>
                 </div>
 
                 {error && (
@@ -145,23 +147,22 @@ export default function Login() {
 
                 <form onSubmit={handleLogin} className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-white mb-1.5">Email Address</label>
+                    <label className="block text-sm font-medium text-foreground mb-1.5">Email Address</label>
                     <input
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="admin@rydex.ng"
-                      className="w-full px-3 py-3 text-sm rounded-lg text-white placeholder-gray-500 focus:outline-none transition-colors"
-                      style={{ background: 'hsl(220 30% 8%)', border: '1px solid hsl(220 25% 22%)' }}
+                      className="w-full px-3 py-3 text-sm rounded-lg bg-background text-foreground placeholder:text-muted-foreground border border-input focus:outline-none transition-colors"
                       onFocus={(e) => (e.target.style.borderColor = 'hsl(var(--primary))')}
-                      onBlur={(e) => (e.target.style.borderColor = 'hsl(220 25% 22%)')}
+                      onBlur={(e) => (e.target.style.borderColor = 'hsl(var(--input))')}
                       autoComplete="email"
                     />
                   </div>
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-sm font-medium text-white">Password</label>
+                      <label className="text-sm font-medium text-foreground">Password</label>
                       <button
                         type="button"
                         onClick={() => { setForgotEmail(email); setView('forgot'); setResetError(''); }}
@@ -177,15 +178,14 @@ export default function Login() {
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         placeholder="Enter your password"
-                        className="w-full px-3 py-3 pr-10 text-sm rounded-lg text-white placeholder-gray-500 focus:outline-none transition-colors"
-                        style={{ background: 'hsl(220 30% 8%)', border: '1px solid hsl(220 25% 22%)' }}
+                        className="w-full px-3 py-3 pr-10 text-sm rounded-lg bg-background text-foreground placeholder:text-muted-foreground border border-input focus:outline-none transition-colors"
                         onFocus={(e) => (e.target.style.borderColor = 'hsl(var(--primary))')}
-                        onBlur={(e) => (e.target.style.borderColor = 'hsl(220 25% 22%)')}
+                        onBlur={(e) => (e.target.style.borderColor = 'hsl(var(--input))')}
                         autoComplete="current-password"
                       />
                       <button type="button" onClick={() => setShowPassword(!showPassword)}
                         className="absolute right-3 top-1/2 -translate-y-1/2"
-                        style={{ color: 'hsl(220 10% 50%)' }}>
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                         {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
                     </div>
@@ -194,7 +194,7 @@ export default function Login() {
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="w-full py-3 rounded-lg font-semibold text-sm text-white transition-opacity hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2 mt-2"
+                    className="w-full py-3 rounded-lg font-semibold text-sm text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2 mt-2"
                     style={{ background: 'hsl(var(--primary))' }}
                   >
                     {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -204,18 +204,17 @@ export default function Login() {
 
                 <div className="relative my-5">
                   <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t" style={{ borderColor: 'hsl(220 25% 20%)' }} />
+                    <div className="w-full border-t border-border" />
                   </div>
                   <div className="relative flex justify-center">
-                    <span className="px-3 text-xs" style={{ background: 'hsl(220 25% 12%)', color: 'hsl(220 10% 40%)' }}>or</span>
+                    <span className="px-3 text-xs bg-card text-muted-foreground">or</span>
                   </div>
                 </div>
 
                 <button
                   type="button"
                   onClick={() => { setEmail('admin@rydex.ng'); setPassword('Admin@2026'); setError(''); }}
-                  className="w-full py-3 rounded-lg font-semibold text-sm transition-all hover:opacity-80 border flex items-center justify-center gap-2"
-                  style={{ background: 'hsl(220 25% 18%)', borderColor: 'hsl(220 25% 24%)', color: 'hsl(220 10% 70%)' }}
+                  className="w-full py-3 rounded-lg border border-border bg-secondary text-secondary-foreground font-semibold text-sm transition-all hover:opacity-80 flex items-center justify-center gap-2"
                 >
                   <span className="text-base">🚀</span> Demo Login
                 </button>
@@ -227,8 +226,7 @@ export default function Login() {
               <>
                 <button
                   onClick={() => { setView('login'); setResetError(''); }}
-                  className="flex items-center gap-1.5 text-sm mb-5 transition-colors"
-                  style={{ color: 'hsl(220 10% 55%)' }}
+                  className="flex items-center gap-1.5 text-sm mb-5 text-muted-foreground transition-colors hover:text-foreground"
                 >
                   <ArrowLeft className="w-4 h-4" /> Back to sign in
                 </button>
@@ -239,8 +237,8 @@ export default function Login() {
                     <Mail className="w-5 h-5" style={{ color: 'hsl(var(--primary))' }} />
                   </div>
                   <div>
-                    <h2 className="text-xl font-bold text-white">Reset your password</h2>
-                    <p className="text-xs" style={{ color: 'hsl(220 10% 55%)' }}>We'll send a reset link to your email</p>
+                    <h2 className="text-xl font-bold text-foreground">Reset your password</h2>
+                    <p className="text-xs text-muted-foreground">We'll send a reset link to your email</p>
                   </div>
                 </div>
 
@@ -253,23 +251,22 @@ export default function Login() {
 
                 <form onSubmit={handleForgotPassword} className="space-y-4">
                   <div>
-                    <label className="block text-sm font-medium text-white mb-1.5">Email Address</label>
+                    <label className="block text-sm font-medium text-foreground mb-1.5">Email Address</label>
                     <input
                       type="email"
                       value={forgotEmail}
                       onChange={(e) => setForgotEmail(e.target.value)}
                       placeholder="admin@rydex.ng"
-                      className="w-full px-3 py-3 text-sm rounded-lg text-white placeholder-gray-500 focus:outline-none transition-colors"
-                      style={{ background: 'hsl(220 30% 8%)', border: '1px solid hsl(220 25% 22%)' }}
+                      className="w-full px-3 py-3 text-sm rounded-lg bg-background text-foreground placeholder:text-muted-foreground border border-input focus:outline-none transition-colors"
                       onFocus={(e) => (e.target.style.borderColor = 'hsl(var(--primary))')}
-                      onBlur={(e) => (e.target.style.borderColor = 'hsl(220 25% 22%)')}
+                      onBlur={(e) => (e.target.style.borderColor = 'hsl(var(--input))')}
                       autoComplete="email"
                     />
                   </div>
                   <button
                     type="submit"
                     disabled={isSendingReset}
-                    className="w-full py-3 rounded-lg font-semibold text-sm text-white transition-opacity hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2"
+                    className="w-full py-3 rounded-lg font-semibold text-sm text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2"
                     style={{ background: 'hsl(var(--primary))' }}
                   >
                     {isSendingReset && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -286,14 +283,14 @@ export default function Login() {
                   style={{ background: 'hsl(142 71% 45% / 0.15)' }}>
                   <CheckCircle className="w-8 h-8 text-green-500" />
                 </div>
-                <h2 className="text-xl font-bold text-white mb-2">Check your email</h2>
-                <p className="text-sm mb-1" style={{ color: 'hsl(220 10% 60%)' }}>
+                <h2 className="text-xl font-bold text-foreground mb-2">Check your email</h2>
+                <p className="text-sm mb-1 text-muted-foreground">
                   We sent a password reset link to:
                 </p>
                 <p className="text-sm font-semibold mb-5" style={{ color: 'hsl(var(--primary))' }}>
                   {forgotEmail}
                 </p>
-                <p className="text-xs mb-6" style={{ color: 'hsl(220 10% 50%)' }}>
+                <p className="text-xs mb-6 text-muted-foreground">
                   Click the link in the email to set a new password. The link will expire in 1 hour. Check your spam folder if you don't see it.
                 </p>
                 <button
@@ -307,7 +304,7 @@ export default function Login() {
             )}
           </div>
 
-          <p className="text-center mt-4 text-xs" style={{ color: 'hsl(220 10% 40%)' }}>
+          <p className="text-center mt-4 text-xs text-muted-foreground">
             Authorised personnel only. All access is logged and monitored.
           </p>
         </div>

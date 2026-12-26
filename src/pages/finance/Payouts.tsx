@@ -1,55 +1,86 @@
 import { useState } from 'react';
-import { Search, CheckCircle, Download, Wallet } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Search, CheckCircle, Wallet, Loader2, AlertCircle } from 'lucide-react';
 import AdminLayout from '@/components/layout/AdminLayout';
 import { cn, formatDateTime, formatCurrency } from '@/lib/utils';
+import { decidePayout, getPayouts, type PayoutRecord } from '@/services/financeService';
 import { toast } from 'sonner';
-
-const MOCK_PAYOUTS = [
-  { id: 'po-001', provider: 'John Okafor', jobId: 'RXD-10504', gross: 85000, commission: 8500, net: 76500, status: 'available', method: 'Bank Transfer', bank: 'GTBank ****4421', createdAt: '2026-10-06T09:25:00Z' },
-  { id: 'po-002', provider: 'Emeka Nwosu', jobId: 'RXD-10502', gross: 15000, commission: 1500, net: 13500, status: 'pending', method: 'Bank Transfer', bank: 'First Bank ****2234', createdAt: '2026-10-06T09:35:00Z' },
-  { id: 'po-003', provider: 'Chike Obioma', jobId: 'RXD-10499', gross: 62000, commission: 6200, net: 55800, status: 'paid', method: 'Bank Transfer', bank: 'UBA ****8892', createdAt: '2026-10-05T18:00:00Z' },
-  { id: 'po-004', provider: 'Uche Abia', jobId: 'RXD-10490', gross: 95000, commission: 9500, net: 85500, status: 'processing', method: 'Bank Transfer', bank: 'Zenith ****3317', createdAt: '2026-10-05T14:00:00Z' },
-];
 
 const statusColors: Record<string, string> = {
   pending: 'bg-amber-100 text-amber-700',
-  available: 'bg-blue-100 text-blue-700',
+  approved: 'bg-blue-100 text-blue-700',
   processing: 'bg-purple-100 text-purple-700',
   paid: 'bg-green-100 text-green-700',
   failed: 'bg-red-100 text-red-700',
-  reversed: 'bg-gray-100 text-gray-600',
+  rejected: 'bg-gray-100 text-gray-600',
 };
+
+function payoutAccount(payout: PayoutRecord) {
+  return Array.isArray(payout.payout_accounts) ? payout.payout_accounts[0] : payout.payout_accounts;
+}
 
 export default function Payouts() {
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
-
-  const filtered = MOCK_PAYOUTS.filter((p) => {
-    const matchSearch = !search || p.provider.toLowerCase().includes(search.toLowerCase()) || p.jobId.toLowerCase().includes(search.toLowerCase());
-    const matchStatus = statusFilter === 'all' || p.status === statusFilter;
-    return matchSearch && matchStatus;
+  const queryClient = useQueryClient();
+  const { data: payouts = [], isLoading, error, refetch } = useQuery({
+    queryKey: ['finance', 'payouts'],
+    queryFn: getPayouts,
+    refetchInterval: 30000,
   });
+  const decisionMutation = useMutation({
+    mutationFn: decidePayout,
+    onSuccess: (response) => {
+      toast.success(response.data.manual ? 'Approved for manual settlement' : `Payout ${response.data.status}`);
+      queryClient.invalidateQueries({ queryKey: ['finance', 'payouts'] });
+    },
+    onError: (err: Error) => toast.error(err.message || 'Payout action failed'),
+  });
+
+  const filtered = payouts.filter((payout) => {
+    const accountName = payoutAccount(payout)?.account_name ?? '';
+    const matchSearch = !search || [payout.id, payout.user_id, accountName].some((value) =>
+      value.toLowerCase().includes(search.toLowerCase())
+    );
+    return matchSearch && (statusFilter === 'all' || payout.status === statusFilter);
+  });
+  const sumFor = (status: string) => payouts
+    .filter((payout) => payout.status === status)
+    .reduce((sum, payout) => sum + Number(payout.amount_minor || 0), 0) / 100;
+
+  const actOnPayout = (payout: PayoutRecord, decision: 'approve' | 'reject' | 'mark_paid' | 'mark_failed') => {
+    let reason: string | undefined;
+    if (decision === 'reject' || decision === 'mark_failed') {
+      reason = window.prompt('Enter a reason for this action:')?.trim();
+      if (!reason) return;
+    } else if (!window.confirm(`Confirm ${decision.replace('_', ' ')} for payout ${payout.id.slice(0, 8)}?`)) {
+      return;
+    }
+    decisionMutation.mutate({ payout_id: payout.id, decision, reason });
+  };
 
   return (
     <AdminLayout>
       <div className="page-header">
         <div>
           <h1 className="page-title">Provider Payouts</h1>
-          <p className="page-subtitle">Manage and process provider earnings settlements</p>
+          <p className="page-subtitle">Live payout queue from the finance service</p>
         </div>
-        <button className="btn-secondary"><Download className="w-4 h-4" /> Export</button>
+        <button onClick={() => refetch()} disabled={isLoading} className="btn-secondary">
+          <CheckCircle className="w-4 h-4" /> Refresh
+        </button>
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
         {[
-          { label: 'Total Payouts (Month)', value: '₦38.6M', color: 'text-foreground', bg: 'bg-white' },
-          { label: 'Available for Payout', value: '₦4.2M', color: 'text-blue-700', bg: 'bg-blue-50 border-blue-200' },
-          { label: 'Processing', value: '₦1.8M', color: 'text-purple-700', bg: 'bg-purple-50 border-purple-200' },
-          { label: 'Pending (Held)', value: '₦2.84M', color: 'text-amber-700', bg: 'bg-amber-50 border-amber-200' },
-        ].map((s) => (
-          <div key={s.label} className={cn('rounded-xl p-4 border', s.bg)}>
-            <div className={cn('text-2xl font-bold', s.color)}>{s.value}</div>
-            <div className="text-xs text-muted-foreground">{s.label}</div>
+          { label: 'Loaded Payouts', value: payouts.length, color: 'text-foreground', bg: 'bg-white' },
+          { label: 'Pending', value: formatCurrency(sumFor('pending')), color: 'text-amber-700', bg: 'bg-amber-50 border-amber-200' },
+          { label: 'Processing', value: formatCurrency(sumFor('processing')), color: 'text-purple-700', bg: 'bg-purple-50 border-purple-200' },
+          { label: 'Paid', value: formatCurrency(sumFor('paid')), color: 'text-green-700', bg: 'bg-green-50 border-green-200' },
+        ].map((stat) => (
+          <div key={stat.label} className={cn('rounded-xl p-4 border', stat.bg)}>
+            <div className={cn('text-2xl font-bold', stat.color)}>{stat.value}</div>
+            <div className="text-xs text-muted-foreground">{stat.label}</div>
           </div>
         ))}
       </div>
@@ -58,62 +89,54 @@ export default function Payouts() {
         <div className="p-4 flex flex-wrap gap-3">
           <div className="relative flex-1 min-w-[200px]">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search provider, job ID..." className="input-field pl-9" />
+            <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search provider, payout ID..." className="input-field pl-9" />
           </div>
-          <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} className="input-field w-auto">
-            <option value="all">All Status</option>
-            <option value="pending">Pending</option>
-            <option value="available">Available</option>
-            <option value="processing">Processing</option>
-            <option value="paid">Paid</option>
+          <select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)} className="input-field w-auto">
+            <option value="all">All Statuses</option>
+            {['pending', 'approved', 'processing', 'paid', 'failed', 'rejected'].map((status) => <option key={status}>{status}</option>)}
           </select>
         </div>
       </div>
 
       <div className="section-card">
-        <div className="overflow-x-auto">
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Provider</th>
-                <th>Job ID</th>
-                <th>Gross Amount</th>
-                <th>Commission (10%)</th>
-                <th>Net Payout</th>
-                <th>Payment Method</th>
-                <th>Status</th>
-                <th>Date</th>
-                <th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {(filtered.length > 0 ? filtered : MOCK_PAYOUTS).map((payout) => (
-                <tr key={payout.id}>
-                  <td className="font-semibold text-sm">{payout.provider}</td>
-                  <td className="font-mono text-xs font-bold text-primary">{payout.jobId}</td>
-                  <td className="text-sm">{formatCurrency(payout.gross)}</td>
-                  <td className="text-sm text-destructive">-{formatCurrency(payout.commission)}</td>
-                  <td className="text-sm font-bold text-green-700">{formatCurrency(payout.net)}</td>
-                  <td>
-                    <div className="text-xs">
-                      <div className="flex items-center gap-1"><Wallet className="w-3 h-3" /> {payout.method}</div>
-                      <div className="text-muted-foreground">{payout.bank}</div>
-                    </div>
-                  </td>
-                  <td><span className={cn('status-badge', statusColors[payout.status])}>{payout.status}</span></td>
-                  <td className="text-xs text-muted-foreground whitespace-nowrap">{formatDateTime(payout.createdAt)}</td>
-                  <td>
-                    {payout.status === 'available' && (
-                      <button onClick={() => toast.success(`Payout initiated for ${payout.provider}`)} className="flex items-center gap-1 text-xs px-2 py-1 rounded bg-green-100 text-green-700 hover:bg-green-200 transition-colors font-semibold">
-                        <CheckCircle className="w-3.5 h-3.5" /> Process
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        {isLoading ? (
+          <div className="py-16 flex justify-center"><Loader2 className="w-7 h-7 animate-spin text-primary" /></div>
+        ) : error ? (
+          <div className="py-12 text-center text-sm text-destructive"><AlertCircle className="w-5 h-5 inline mr-2" />Failed to load payouts: {(error as Error).message}</div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="data-table">
+              <thead><tr><th>Provider / Account</th><th>Payout ID</th><th>Amount</th><th>Bank Account</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead>
+              <tbody>
+                {filtered.map((payout) => {
+                  const account = payoutAccount(payout);
+                  return (
+                    <tr key={payout.id}>
+                      <td className="font-semibold text-sm">{account?.account_name || `Provider ${payout.user_id.slice(0, 8)}`}</td>
+                      <td className="font-mono text-xs text-primary">{payout.id.slice(0, 12)}</td>
+                      <td className="text-sm font-bold">{formatCurrency(Number(payout.amount_minor) / 100)}</td>
+                      <td className="text-xs">{account?.bank_code || 'Bank'} · {account?.account_number || 'Unavailable'}</td>
+                      <td><span className={cn('status-badge', statusColors[payout.status] || 'bg-muted')}>{payout.status}</span></td>
+                      <td className="text-xs text-muted-foreground whitespace-nowrap">{formatDateTime(payout.created_at)}</td>
+                      <td><div className="flex gap-2">
+                        {payout.status === 'pending' && <>
+                          <button disabled={decisionMutation.isPending || !account?.is_verified} onClick={() => actOnPayout(payout, 'approve')} className="text-xs text-green-700 disabled:opacity-40" title={!account?.is_verified ? 'Payout account is not verified' : 'Approve payout'}>Approve</button>
+                          <button disabled={decisionMutation.isPending} onClick={() => actOnPayout(payout, 'reject')} className="text-xs text-destructive">Reject</button>
+                        </>}
+                        {['approved', 'processing'].includes(payout.status) && <>
+                          <button disabled={decisionMutation.isPending} onClick={() => actOnPayout(payout, 'mark_paid')} className="text-xs text-green-700">Mark paid</button>
+                          <button disabled={decisionMutation.isPending} onClick={() => actOnPayout(payout, 'mark_failed')} className="text-xs text-destructive">Mark failed</button>
+                        </>}
+                      </div></td>
+                    </tr>
+                  );
+                })}
+                {filtered.length === 0 && <tr><td colSpan={7} className="py-10 text-center text-sm text-muted-foreground">No payouts match this filter.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        )}
+        <div className="px-4 py-3 border-t border-border text-xs text-muted-foreground">Showing up to 100 latest payout records. Sensitive account numbers are masked by the server.</div>
       </div>
     </AdminLayout>
   );

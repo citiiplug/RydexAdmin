@@ -79,8 +79,11 @@ The services layer abstracts API and database communication away from UI compone
 | **`customerService.ts`** | `getCustomers(params)`<br>`getCustomerById(id)`<br>`updateCustomerStatus(id, status, reason)` | Handles customer directory search, status filters (`active`, `pending`, `suspended`, `flagged`), customer detail queries with vehicle fleet and service history, and account status toggles. |
 | **`providerService.ts`** | `getProviders(params)`<br>`getProviderById(id)`<br>`updateProviderStatus(id, status, reason)` | Manages provider directory, availability filters (`online`, `offline`), specialty search, full provider profile with documents, and suspension workflows. |
 | **`serviceRequestService.ts`** | `getServiceRequests(params)`<br>`getServiceRequestById(id)`<br>`assignOrReassignProvider(reqId, provId)`<br>`cancelServiceRequest(reqId, reason)` | Paginated job search, multi-table joins, timeline reconstruction, manual provider assignment, and administrative cancellation. |
-| **`liveOperationsService.ts`** | `getRecentWebhookEvents(limit)`<br>`getRecentRequestEvents(limit)`<br>`triggerOperationsWebhook(payload)`<br>`simulatePaymentWebhook(...)` | Real-time operations feed, live event poller, GPS telemetry simulators, and test webhook dispatchers. |
+| **`liveOperationsService.ts`** | `getRecentWebhookEvents(limit)`<br>`getRecentRequestEvents(limit)`<br>`subscribeToLiveOperations(callbacks)`<br>`subscribeToRequestLocations(requestIds, callback)` | Streams database changes and request-scoped GPS broadcasts over Supabase Realtime; webhook simulators report backend failures. |
 | **`verificationService.ts`** | `getVerificationQueue(params)`<br>`submitVerificationDecision(payload)` | Provider document verification workbench, approval/rejection of single documents or full applications, with required review notes. |
+| **`financeService.ts`** | `getPayouts()`<br>`decidePayout(payload)`<br>`getRefunds()`<br>`decideRefund(payload)` | Loads and processes finance queues through the role-protected payout and refund Edge Functions. Amounts are converted from minor units for display. |
+| **`platformSettingsService.ts`** | `getPlatformSettings()`<br>`updatePlatformSettings(settings)` | Reads and updates the backend-whitelisted platform and finance settings. |
+| **`notificationService.ts`** | `getAdminNotifications()`<br>`markAllNotificationsRead()`<br>`sendAdminNotification(request)` | Loads admin notifications, marks them read, and sends user or audience notifications through the notification API. |
 
 ---
 
@@ -110,9 +113,9 @@ Custom hooks encapsulate lifecycle, caching, loading states, and error handling:
 - `useServiceRequestDetail` reconstructs chronological event timelines, fee breakdowns, payment states, and dispute details.
 
 ### 5. `useLiveOperations()` (`src/hooks/useLiveOperations.ts`)
-- Auto-polls live dispatch events every 15 seconds.
-- Connects to `operations-webhook` simulator for testing real-time events.
-- Tracks active incidents, unassigned queues, and emergency alerts.
+- Loads the current operations feed and listens to Supabase Postgres change events for requests, providers, request events, and payment webhooks.
+- Subscribes to `tracking:<request-id>` broadcast channels for active requests and updates map pins with `location_update` GPS coordinates.
+- Connects to the `operations-webhook` simulator for testing status and emergency events; failed requests are shown as errors rather than success.
 
 ### 6. `useVerificationQueue(initialTab)` (`src/hooks/useVerificationQueue.ts`)
 - Manages queue states: `pending`, `under_review`, `verified`, `rejected`, `requires_update`.
@@ -121,6 +124,15 @@ Custom hooks encapsulate lifecycle, caching, loading states, and error handling:
 ### 7. `useAuth()` (`src/hooks/useAuth.ts`)
 - Enforces session security and verifies caller roles against `public.admin_users`.
 - Provides `hasRole(role)` and `hasAnyRole(roles)` permission checks.
+
+### 8. Realtime & Admin Integrations
+- Finance payout and refund queues use `process-payout` and `process-refund`; actions are confirmed and delegated to the backend for role checks, audit logging, and payment processing.
+- Platform and finance settings use `platform-settings`. Only keys supported by its validation whitelist are editable in the UI.
+- Admin role, activation, and password-reset actions use `admin-users` so self-change and last-super-admin protections remain server-enforced.
+- The header reads and marks admin notifications through the notification endpoints, and invalidates its list when the current admin receives a Realtime insert.
+- The Notifications settings tab sends in-app and optional push messages through `send-notification`.
+- Customer detail's Contact Customer action opens request-scoped chat history, sends text messages, marks messages read, and refreshes on Realtime inserts with a five-second polling fallback. The deployed chat endpoint currently returns `403` for the tested admin session; backend authorization must explicitly permit the intended admin roles. The shared CORS allowlist now includes `PATCH`, but that change must be deployed before `/chat-messages/read` works cross-origin.
+- The current OpenAPI contract does not expose an admin payments-list endpoint or dispute resolution/assignment endpoints. The Payments and Dispute Center screens still contain demo records/actions and need backend contracts before they can be safely wired.
 
 ---
 

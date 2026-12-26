@@ -112,6 +112,8 @@ export async function getProviders(params?: ProviderFilterParams): Promise<Provi
         location: Array.isArray(p.serviceAreas) && p.serviceAreas.length ? p.serviceAreas.join(', ') : 'Lagos',
         joinedAt: p.createdAt || new Date().toISOString(),
         isOnline: Boolean(p.isOnline),
+        isActive: typeof p.isActive === 'boolean' ? p.isActive : p.status !== 'suspended',
+        isFlagged: typeof p.isFlagged === 'boolean' ? p.isFlagged : p.status === 'suspended' && p.isActive !== false,
         disputes: 0,
         complaints: 0,
       }));
@@ -172,6 +174,8 @@ export async function getProviders(params?: ProviderFilterParams): Promise<Provi
         location: Array.isArray(p.service_areas) ? p.service_areas.join(', ') : 'Lagos',
         joinedAt: p.created_at,
         isOnline: Boolean(p.is_online),
+        isActive: p.is_active !== false,
+        isFlagged: typeof p.suspended_reason === 'string' && p.suspended_reason.startsWith('FLAGGED:'),
         disputes: 0,
         complaints: 0,
       }));
@@ -260,6 +264,10 @@ export async function getProviderById(id: string): Promise<ProviderDetailResult>
         location: Array.isArray(p.serviceAreas) && p.serviceAreas.length ? p.serviceAreas.join(', ') : 'Lagos',
         joinedAt: p.createdAt || new Date().toISOString(),
         isOnline: Boolean(p.isOnline),
+        isActive: typeof p.isActive === 'boolean' ? p.isActive : p.status !== 'suspended',
+        isFlagged: typeof p.suspendedReason === 'string'
+          ? p.suspendedReason.startsWith('FLAGGED:')
+          : p.status === 'suspended' && p.isActive !== false,
         disputes: 0,
         complaints: 0,
         bio: p.bio,
@@ -335,6 +343,8 @@ export async function getProviderById(id: string): Promise<ProviderDetailResult>
         location: Array.isArray(p.service_areas) ? p.service_areas.join(', ') : 'Lagos',
         joinedAt: p.created_at,
         isOnline: Boolean(p.is_online),
+        isActive: p.is_active !== false,
+        isFlagged: typeof p.suspended_reason === 'string' && p.suspended_reason.startsWith('FLAGGED:'),
         disputes: 0,
         complaints: 0,
         bio: p.bio,

@@ -33,7 +33,7 @@ interface AdminRecord {
 
 // ── Add Admin Modal ──────────────────────────────────────────────
 function AddAdminModal({ onClose }: { onClose: () => void }) {
-  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'support_admin' as AdminRole });
+  const [form, setForm] = useState({ name: '', email: '', password: '', role: 'super_admin' as AdminRole });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const queryClient = useQueryClient();
@@ -126,7 +126,7 @@ function AddAdminModal({ onClose }: { onClose: () => void }) {
               className="w-full px-3 py-2.5 text-sm rounded-lg text-white focus:outline-none transition-colors"
               style={{ background: 'hsl(220 30% 8%)', border: '1px solid hsl(220 25% 22%)' }}
             >
-              {ROLES.filter((r) => r !== 'super_admin').map((r) => (
+              {ROLES.filter((r) => r === 'super_admin').map((r) => (
                 <option key={r} value={r}>{roleLabels[r]}</option>
               ))}
             </select>
@@ -159,24 +159,13 @@ function EditRoleModal({ admin, onClose }: { admin: AdminRecord; onClose: () => 
 
   const handleSave = async () => {
     setSubmitting(true);
-    const { error } = await supabase
-      .from('admin_users')
-      .update({ role })
-      .eq('id', admin.id);
+    const { error } = await supabase.functions.invoke('admin-users', {
+      body: { action: 'update_role', id: admin.id, role },
+    });
 
     if (error) {
       toast.error(`Failed to update role: ${error.message}`);
     } else {
-      // Log the action
-      await supabase.from('audit_logs').insert({
-        admin_name: 'Super Admin',
-        admin_role: 'super_admin',
-        action: 'UPDATE_ADMIN_ROLE',
-        entity: 'admin_users',
-        entity_id: admin.id,
-        details: `Changed role of ${admin.name} (${admin.email}) to ${roleLabels[role]}`,
-        outcome: 'success',
-      });
       toast.success(`Role updated to ${roleLabels[role]}`);
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
       onClose();
@@ -241,21 +230,11 @@ export default function AdminUsers() {
 
   const toggleActiveMutation = useMutation({
     mutationFn: async ({ id, is_active, name }: { id: string; is_active: boolean; name: string }) => {
-      const { error } = await supabase
-        .from('admin_users')
-        .update({ is_active })
-        .eq('id', id);
-      if (error) throw error;
-
-      await supabase.from('audit_logs').insert({
-        admin_name: user?.name ?? 'Super Admin',
-        admin_role: 'super_admin',
-        action: is_active ? 'ACTIVATE_ADMIN' : 'DEACTIVATE_ADMIN',
-        entity: 'admin_users',
-        entity_id: id,
-        details: `${is_active ? 'Activated' : 'Deactivated'} admin account: ${name}`,
-        outcome: 'success',
+      const { error } = await supabase.functions.invoke('admin-users', {
+        body: { action: 'set_active', id, is_active },
       });
+      if (error) throw error;
+      return { is_active, name };
     },
     onSuccess: (_, { is_active, name }) => {
       toast.success(`${name} account ${is_active ? 'activated' : 'deactivated'}`);
@@ -265,13 +244,14 @@ export default function AdminUsers() {
   });
 
   const sendResetMutation = useMutation({
-    mutationFn: async (email: string) => {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: `${window.location.origin}/reset-password`,
+    mutationFn: async (admin: AdminRecord) => {
+      const { error } = await supabase.functions.invoke('admin-users', {
+        body: { action: 'send_reset', id: admin.id, redirect_to: `${window.location.origin}/reset-password` },
       });
       if (error) throw error;
+      return admin.email;
     },
-    onSuccess: (_, email) => toast.success(`Password reset email sent to ${email}`),
+    onSuccess: (_, admin) => toast.success(`Password reset email sent to ${admin.email}`),
     onError: (err: Error) => toast.error(err.message),
   });
 
@@ -414,7 +394,7 @@ export default function AdminUsers() {
                                 <Edit className="w-3.5 h-3.5 text-muted-foreground" />
                               </button>
                               <button
-                                onClick={() => sendResetMutation.mutate(admin.email)}
+                                onClick={() => sendResetMutation.mutate(admin)}
                                 disabled={sendResetMutation.isPending}
                                 className="p-1.5 rounded hover:bg-amber-50 transition-colors"
                                 title="Send password reset"

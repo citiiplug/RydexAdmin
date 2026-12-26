@@ -147,10 +147,9 @@ export function useAuth() {
   }, []);
 
   const logout = useCallback(async () => {
-    // Log the logout action
     const currentUser = state.user;
     if (currentUser) {
-      await supabase.from('audit_logs').insert({
+      void supabase.from('audit_logs').insert({
         admin_id: currentUser.id,
         admin_name: currentUser.name,
         admin_role: currentUser.role,
@@ -159,10 +158,15 @@ export function useAuth() {
         entity_id: currentUser.id,
         details: 'Admin signed out of RYDEX Admin Portal',
         outcome: 'success',
-      }).catch(console.error);
+      }).then(({ error }) => {
+        if (error) console.warn('Could not record admin logout:', error.message);
+      }).catch((error: unknown) => {
+        console.warn('Could not record admin logout:', error);
+      });
     }
-    await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: 'local' });
     setState({ user: null, isLoading: false });
+    if (error) throw error;
   }, [state.user]);
 
   const hasPermission = useCallback(

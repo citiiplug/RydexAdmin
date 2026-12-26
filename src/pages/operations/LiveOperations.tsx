@@ -18,6 +18,7 @@ import {
   ShieldAlert,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
 import AdminLayout from '@/components/layout/AdminLayout';
 import liveMapImg from '@/assets/live-map.jpg';
 import { cn, formatCurrency, formatDateTime, formatStatusLabel } from '@/lib/utils';
@@ -41,6 +42,7 @@ export default function LiveOperations() {
     activeFilter,
     setActiveFilter,
     feedEvents,
+    requestLocations,
     realtimeStatus,
     soundAlertsEnabled,
     toggleSoundAlerts,
@@ -70,6 +72,8 @@ export default function LiveOperations() {
     setIsSimulating(true);
     try {
       await simulateWebhook(type);
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Simulation failed');
     } finally {
       setIsSimulating(false);
     }
@@ -214,7 +218,8 @@ export default function LiveOperations() {
 
               {/* Plotted Active Job Pins */}
               {filteredRequests.map((req, i) => {
-                const pos = calculateMapPosition(undefined, undefined, i);
+                const location = requestLocations[req.id];
+                const pos = calculateMapPosition(location?.latitude, location?.longitude, i);
                 const isSelected = selectedJob?.id === req.id;
 
                 return (

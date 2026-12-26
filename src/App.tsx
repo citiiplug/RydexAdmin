@@ -3,6 +3,7 @@ import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { ThemeProvider } from "next-themes";
 
 import AuthGuard from "@/components/features/AuthGuard";
 import Landing from "./pages/Landing";
@@ -27,6 +28,7 @@ import AuditLog from "./pages/audit/AuditLog";
 import AdminUsers from "./pages/admin/AdminUsers";
 import Settings from "./pages/settings/Settings";
 import ApiDocs from "./pages/docs/ApiDocs";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
 
 const queryClient = new QueryClient();
 
@@ -35,18 +37,20 @@ const Protected = ({ element }: { element: React.ReactNode }) => (
 );
 
 const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
+  <ThemeProvider attribute="class" defaultTheme="light" enableSystem={false} storageKey="rydex-theme">
+    <QueryClientProvider client={queryClient}>
+      <TooltipProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
           {/* Public */}
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/docs" element={<ApiDocs />} />
           <Route path="/api-docs" element={<ApiDocs />} />
+          <Route path="/privacy-policy" element={<PrivacyPolicy />} />
 
           {/* Protected admin routes */}
           <Route path="/dashboard" element={<Protected element={<Dashboard />} />} />
@@ -91,10 +95,11 @@ const App = () => (
           <Route path="/settings" element={<Protected element={<Settings />} />} />
 
           <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
-    </TooltipProvider>
-  </QueryClientProvider>
+          </Routes>
+        </BrowserRouter>
+      </TooltipProvider>
+    </QueryClientProvider>
+  </ThemeProvider>
 );
 
 export default App;

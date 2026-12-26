@@ -122,6 +122,7 @@ export default function ProviderDetail() {
     active: 'status-active',
     pending: 'status-pending',
     suspended: 'status-suspended',
+    flagged: 'bg-orange-100 text-orange-700',
     rejected: 'status-suspended',
     offline: 'bg-gray-100 text-gray-700',
     busy: 'bg-amber-100 text-amber-700',
@@ -177,7 +178,7 @@ export default function ProviderDetail() {
             <RotateCw className="w-4 h-4" />
           </button>
 
-          {provider.status === 'active' ? (
+          {provider.isActive !== false && !provider.isFlagged ? (
             <>
               <button
                 onClick={() => handleOpenActionModal('flag')}
@@ -211,7 +212,12 @@ export default function ProviderDetail() {
               <div>
                 <h2 className="text-lg font-bold">{provider.businessName || provider.name}</h2>
                 <div className="flex items-center gap-2 mt-1">
-                  <span className={cn('status-badge', statusColor)}>{provider.status}</span>
+                  <span className={cn('status-badge', provider.isFlagged ? 'bg-orange-100 text-orange-700' : statusColor)}>
+                    {provider.isFlagged ? 'flagged' : provider.status}
+                  </span>
+                  <span className={cn('status-badge', provider.isFlagged || provider.isActive === false ? 'status-suspended' : 'status-active')}>
+                    {provider.isFlagged ? 'Account Flagged' : provider.isActive === false ? 'Account Suspended' : 'Account Active'}
+                  </span>
                   <div className="flex items-center gap-1">
                     <div
                       className={cn(

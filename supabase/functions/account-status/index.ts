@@ -33,7 +33,10 @@ serve(['POST'], async (req) => {
 
   // Suspension also blocks sign-in so live sessions can't be refreshed.
   if (action !== 'flag') {
-    await ctx.db.auth.admin.updateUserById(id, { ban_duration: action === 'suspend' ? '876000h' : 'none' });
+    const { error: authError } = await ctx.db.auth.admin.updateUserById(id, {
+      ban_duration: action === 'suspend' ? '876000h' : 'none',
+    });
+    if (authError) throw new HttpError(502, `Account status updated, but sign-in access was not updated: ${authError.message}`);
   }
   if (action === 'suspend') await notifyUser(ctx.db, id, 'account', 'Account suspended', reason);
   if (action === 'reactivate') await notifyUser(ctx.db, id, 'account', 'Account reactivated', 'Your account has been reactivated.');

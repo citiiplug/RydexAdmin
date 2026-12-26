@@ -8,28 +8,33 @@
 
 @layer base {
   :root {
-    /* RYDEX Brand Colors */
-    --background: 220 14% 96%;
-    --foreground: 220 25% 10%;
+    --brand-orange: #F59E0B;
+    --brand-navy: #11224E;
+    --brand-white: #FFFFFF;
+    --brand-orange-hsl: 37.74 92.13% 50.2%;
+    --brand-navy-hsl: 223.28 64.21% 18.63%;
+    --brand-white-hsl: 0 0% 100%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 220 25% 10%;
+    --background: 0 0% 100%;
+    --foreground: var(--brand-navy-hsl);
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 220 25% 10%;
+    --card: var(--brand-white-hsl);
+    --card-foreground: var(--brand-navy-hsl);
 
-    /* Brand: Amber Orange */
-    --primary: 32 95% 52%;
-    --primary-foreground: 0 0% 100%;
+    --popover: var(--brand-white-hsl);
+    --popover-foreground: var(--brand-navy-hsl);
 
-    --secondary: 220 14% 90%;
-    --secondary-foreground: 220 25% 20%;
+    --primary: var(--brand-orange-hsl);
+    --primary-foreground: var(--brand-navy-hsl);
 
-    --muted: 220 14% 92%;
-    --muted-foreground: 220 10% 46%;
+    --secondary: 220 20% 95%;
+    --secondary-foreground: var(--brand-navy-hsl);
 
-    --accent: 32 95% 52%;
-    --accent-foreground: 0 0% 100%;
+    --muted: 220 20% 96%;
+    --muted-foreground: 220 18% 42%;
+
+    --accent: var(--brand-orange-hsl);
+    --accent-foreground: var(--brand-navy-hsl);
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
@@ -37,55 +42,63 @@
     --success: 142 71% 45%;
     --success-foreground: 0 0% 100%;
 
-    --warning: 38 92% 50%;
+    --warning: var(--brand-orange-hsl);
     --warning-foreground: 0 0% 100%;
 
     --info: 199 89% 48%;
     --info-foreground: 0 0% 100%;
 
-    --border: 220 13% 88%;
-    --input: 220 13% 88%;
-    --ring: 32 95% 52%;
+    --border: 220 18% 88%;
+    --input: 220 18% 84%;
+    --ring: var(--brand-orange-hsl);
 
     --radius: 0.5rem;
 
-    /* Sidebar */
-    --sidebar-background: 220 30% 8%;
-    --sidebar-foreground: 220 10% 75%;
-    --sidebar-primary: 32 95% 52%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 220 25% 14%;
-    --sidebar-accent-foreground: 220 10% 88%;
-    --sidebar-border: 220 25% 14%;
-    --sidebar-ring: 32 95% 52%;
+    --sidebar-background: var(--brand-navy-hsl);
+    --sidebar-foreground: 0 0% 94%;
+    --sidebar-primary: var(--brand-orange-hsl);
+    --sidebar-primary-foreground: var(--brand-navy-hsl);
+    --sidebar-accent: 224 53% 25%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 224 48% 25%;
+    --sidebar-ring: var(--brand-orange-hsl);
 
     /* Status Colors */
     --status-active: 142 71% 45%;
-    --status-pending: 38 92% 50%;
+    --status-pending: var(--brand-orange-hsl);
     --status-suspended: 0 84% 60%;
     --status-verified: 199 89% 48%;
   }
 
   .dark {
-    --background: 220 30% 8%;
-    --foreground: 210 40% 98%;
-    --card: 220 25% 12%;
-    --card-foreground: 210 40% 98%;
-    --popover: 220 25% 12%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 32 95% 52%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 220 25% 18%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 220 25% 18%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 32 95% 52%;
-    --accent-foreground: 0 0% 100%;
+    --background: var(--brand-navy-hsl);
+    --foreground: var(--brand-white-hsl);
+    --card: 224 48% 23%;
+    --card-foreground: var(--brand-white-hsl);
+    --popover: 224 48% 23%;
+    --popover-foreground: var(--brand-white-hsl);
+    --primary: var(--brand-orange-hsl);
+    --primary-foreground: var(--brand-navy-hsl);
+    --secondary: 224 43% 26%;
+    --secondary-foreground: var(--brand-white-hsl);
+    --muted: 224 43% 25%;
+    --muted-foreground: 220 20% 77%;
+    --accent: var(--brand-orange-hsl);
+    --accent-foreground: var(--brand-navy-hsl);
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 210 40% 98%;
-    --border: 220 25% 18%;
-    --input: 220 25% 18%;
-    --ring: 32 95% 52%;
+    --border: 224 38% 31%;
+    --input: 224 38% 34%;
+    --ring: var(--brand-orange-hsl);
+
+    --sidebar-background: var(--brand-navy-hsl);
+    --sidebar-foreground: 0 0% 94%;
+    --sidebar-primary: var(--brand-orange-hsl);
+    --sidebar-primary-foreground: var(--brand-navy-hsl);
+    --sidebar-accent: 224 48% 24%;
+    --sidebar-accent-foreground: var(--brand-white-hsl);
+    --sidebar-border: 224 38% 29%;
+    --sidebar-ring: var(--brand-orange-hsl);
   }
 }
 
@@ -98,6 +111,9 @@
     @apply bg-background text-foreground font-sans;
     font-family: 'Inter', sans-serif;
   }
+
+  .dark body { color-scheme: dark; }
+  :root:not(.dark) body { color-scheme: light; }
 
   h1, h2, h3, h4, h5, h6 {
     font-family: 'Inter', sans-serif;
@@ -122,7 +138,7 @@
   }
 
   .kpi-card {
-    @apply bg-white rounded-xl p-4 border border-border shadow-sm hover:shadow-md transition-shadow duration-200 min-h-[100px];
+    @apply bg-card text-card-foreground rounded-xl p-4 border border-border shadow-sm hover:shadow-md transition-shadow duration-200 min-h-[100px];
   }
 
   .status-badge {
@@ -190,7 +206,7 @@
   }
 
   .section-card {
-    @apply bg-white rounded-xl border border-border shadow-sm;
+    @apply bg-card text-card-foreground rounded-xl border border-border shadow-sm;
   }
 
   .section-card-header {
@@ -222,12 +238,35 @@
   }
 }
 
+@layer utilities {
+  .dark .bg-white { background-color: hsl(var(--card)); }
+  .dark .bg-gray-50 { background-color: hsl(var(--muted)); }
+  .dark .bg-gray-100 { background-color: hsl(var(--secondary)); }
+  .dark .bg-gray-200 { background-color: hsl(var(--border)); }
+  .text-gray-900 { color: hsl(var(--foreground)); }
+  .text-gray-800 { color: hsl(var(--foreground) / 0.94); }
+  .text-gray-700 { color: hsl(var(--foreground) / 0.86); }
+  .text-gray-600,
+  .text-gray-500 { color: hsl(var(--muted-foreground)); }
+  .text-gray-400 { color: hsl(var(--muted-foreground) / 0.85); }
+  .dark .border-gray-100,
+  .dark .border-gray-200 { border-color: hsl(var(--border)); }
+  .dark .bg-amber-50,
+  .dark .bg-amber-100 { background-color: hsl(var(--primary) / 0.14); }
+  .dark .text-amber-600,
+  .dark .text-amber-700 { color: hsl(var(--primary)); }
+  .dark .border-amber-100,
+  .dark .border-amber-200,
+  .dark .border-amber-300 { border-color: hsl(var(--primary) / 0.36); }
+  .bg-amber-500.text-white { color: hsl(var(--brand-navy-hsl)); }
+}
+
 /* Provider registration: matte paper, amber keyline, dark high-contrast controls. */
 @layer components {
   .provider-registration {
-    --registration-brand: 38 92% 50%;
-    --registration-brand-foreground: 220 30% 8%;
-    --registration-strong: 24 90% 27%;
+    --registration-brand: var(--brand-orange-hsl);
+    --registration-brand-foreground: var(--brand-navy-hsl);
+    --registration-strong: var(--brand-navy-hsl);
     --registration-error: 0 72% 36%;
     --muted-foreground: 220 10% 40%;
   }

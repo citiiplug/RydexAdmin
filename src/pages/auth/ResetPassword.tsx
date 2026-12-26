@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Shield, CheckCircle, AlertCircle, Loader2, Lock } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
+import ThemeToggle from '@/components/ThemeToggle';
 import { toast } from 'sonner';
 
 export default function ResetPassword() {
@@ -64,25 +65,26 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-6" style={{ background: 'hsl(var(--sidebar-background))' }}>
+    <div className="min-h-screen flex items-center justify-center bg-background p-6 text-foreground">
+      <ThemeToggle className="fixed right-6 top-6 z-50 border-border bg-background text-foreground hover:bg-muted" />
       <div className="w-full max-w-md">
         {/* Logo */}
         <div className="flex items-center justify-center gap-2 mb-8">
           <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'hsl(var(--primary))' }}>
             <span className="text-white font-black text-lg">R</span>
           </div>
-          <span className="font-black text-white text-2xl tracking-wider">RYDEX</span>
+          <span className="font-black text-foreground text-2xl tracking-wider">RYDEX</span>
         </div>
 
-        <div className="rounded-2xl p-8" style={{ background: 'hsl(220 25% 12%)', border: '1px solid hsl(220 25% 18%)' }}>
+        <div className="rounded-2xl border border-border bg-card p-8 text-card-foreground shadow-xl">
           {isSuccess ? (
             <div className="text-center py-4">
               <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
                 style={{ background: 'hsl(142 71% 45% / 0.15)' }}>
                 <CheckCircle className="w-8 h-8 text-green-500" />
               </div>
-              <h2 className="text-xl font-bold text-white mb-2">Password Updated</h2>
-              <p className="text-sm mb-4" style={{ color: 'hsl(220 10% 55%)' }}>
+              <h2 className="text-xl font-bold text-foreground mb-2">Password Updated</h2>
+              <p className="text-sm mb-4 text-muted-foreground">
                 Your password has been successfully changed. Redirecting you to the login page…
               </p>
               <div className="w-8 h-8 mx-auto">
@@ -97,8 +99,8 @@ export default function ResetPassword() {
                   <Lock className="w-5 h-5" style={{ color: 'hsl(var(--primary))' }} />
                 </div>
                 <div>
-                  <h2 className="text-xl font-bold text-white">Set New Password</h2>
-                  <p className="text-xs" style={{ color: 'hsl(220 10% 55%)' }}>Choose a strong password for your admin account</p>
+                  <h2 className="text-xl font-bold text-foreground">Set New Password</h2>
+                  <p className="text-xs text-muted-foreground">Choose a strong password for your admin account</p>
                 </div>
               </div>
 
@@ -122,21 +124,20 @@ export default function ResetPassword() {
 
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-white mb-1.5">New Password</label>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">New Password</label>
                   <div className="relative">
                     <input
                       type={showPassword ? 'text' : 'password'}
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Min. 8 chars, 1 uppercase, 1 number"
-                      className="w-full px-3 py-3 pr-10 text-sm rounded-lg text-white placeholder-gray-500 focus:outline-none transition-colors"
-                      style={{ background: 'hsl(220 30% 8%)', border: '1px solid hsl(220 25% 22%)' }}
+                      className="w-full rounded-lg border border-input bg-background px-3 py-3 pr-10 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:outline-none"
                       onFocus={(e) => (e.target.style.borderColor = 'hsl(var(--primary))')}
-                      onBlur={(e) => (e.target.style.borderColor = 'hsl(220 25% 22%)')}
+                      onBlur={(e) => (e.target.style.borderColor = 'hsl(var(--input))')}
                       autoComplete="new-password"
                     />
                     <button type="button" onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: 'hsl(220 10% 50%)' }}>
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
@@ -148,7 +149,7 @@ export default function ResetPassword() {
                       { label: 'Number', pass: /[0-9]/.test(password) },
                     ].map((req) => (
                       <div key={req.label} className={`flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full transition-colors ${
-                        req.pass ? 'bg-green-500/15 text-green-400' : 'bg-white/5 text-gray-500'
+                        req.pass ? 'bg-green-500/15 text-green-700 dark:text-green-400' : 'bg-muted text-muted-foreground'
                       }`}>
                         {req.pass && <CheckCircle className="w-2.5 h-2.5" />}
                         {req.label}
@@ -158,21 +159,21 @@ export default function ResetPassword() {
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-white mb-1.5">Confirm New Password</label>
+                  <label className="block text-sm font-medium text-foreground mb-1.5">Confirm New Password</label>
                   <div className="relative">
                     <input
                       type={showConfirm ? 'text' : 'password'}
                       value={confirm}
                       onChange={(e) => setConfirm(e.target.value)}
                       placeholder="Re-enter your new password"
-                      className="w-full px-3 py-3 pr-10 text-sm rounded-lg text-white placeholder-gray-500 focus:outline-none transition-colors"
-                      style={{ background: 'hsl(220 30% 8%)', border: `1px solid ${confirm && confirm === password ? 'hsl(142 71% 45%)' : 'hsl(220 25% 22%)'}` }}
+                      className="w-full rounded-lg border border-input bg-background px-3 py-3 pr-10 text-sm text-foreground placeholder:text-muted-foreground transition-colors focus:outline-none"
+                      style={{ borderColor: confirm && confirm === password ? 'hsl(142 71% 45%)' : 'hsl(var(--input))' }}
                       onFocus={(e) => (e.target.style.borderColor = 'hsl(var(--primary))')}
-                      onBlur={(e) => (e.target.style.borderColor = confirm && confirm === password ? 'hsl(142 71% 45%)' : 'hsl(220 25% 22%)')}
+                      onBlur={(e) => (e.target.style.borderColor = confirm && confirm === password ? 'hsl(142 71% 45%)' : 'hsl(var(--input))')}
                       autoComplete="new-password"
                     />
                     <button type="button" onClick={() => setShowConfirm(!showConfirm)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2" style={{ color: 'hsl(220 10% 50%)' }}>
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
                       {showConfirm ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
@@ -181,7 +182,7 @@ export default function ResetPassword() {
                 <button
                   type="submit"
                   disabled={isSubmitting || !sessionReady}
-                  className="w-full py-3 rounded-lg font-semibold text-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 mt-2"
+                  className="w-full py-3 rounded-lg font-semibold text-sm text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-50 flex items-center justify-center gap-2 mt-2"
                   style={{ background: 'hsl(var(--primary))' }}
                 >
                   {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
@@ -193,8 +194,8 @@ export default function ResetPassword() {
         </div>
 
         <div className="flex items-center justify-center gap-2 mt-4">
-          <Shield className="w-3.5 h-3.5" style={{ color: 'hsl(220 10% 40%)' }} />
-          <p className="text-xs" style={{ color: 'hsl(220 10% 40%)' }}>All access is logged and monitored.</p>
+          <Shield className="w-3.5 h-3.5 text-muted-foreground" />
+          <p className="text-xs text-muted-foreground">All access is logged and monitored.</p>
         </div>
       </div>
     </div>

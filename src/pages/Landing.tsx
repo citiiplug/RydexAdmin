@@ -1,5 +1,4 @@
 import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import {
   MapPin, Zap, Clock, Star, ChevronRight,
   Wrench, Truck, HelpCircle, Phone, Menu, X,
@@ -8,12 +7,14 @@ import {
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import ProviderRegistrationSection from '@/components/features/ProviderRegistrationSection';
+import ThemeToggle from '@/components/ThemeToggle';
 import appMockup from '@/assets/app-mockup.png';
 import providerHero from '@/assets/provider-hero.jpg';
 import serviceRepair from '@/assets/service-repair.jpg';
 import serviceTowing from '@/assets/service-towing.jpg';
 import serviceDiagnostic from '@/assets/service-diagnostic.jpg';
 import serviceEmergency from '@/assets/service-emergency.jpg';
+import { Link } from 'react-router-dom';
 
 const NAV_LINKS = [
   { label: 'How It Works', href: '#how-it-works' },
@@ -59,7 +60,7 @@ const SERVICES = [
     title: 'Quick Repair',
     description: 'Flat tyre, dead battery, overheating — connect with a nearby certified mechanic in minutes.',
     tag: 'Most Popular',
-    tagColor: 'bg-amber-500',
+    tagColor: 'bg-amber-500 text-primary-foreground',
   },
   {
     image: serviceTowing,
@@ -213,7 +214,6 @@ function AnimatedStat({ value, label, icon: Icon }: { value: string; label: stri
 }
 
 export default function Landing() {
-  const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [faqCategory, setFaqCategory] = useState('All');
@@ -236,18 +236,18 @@ export default function Landing() {
   );
 
   return (
-    <div className="min-h-screen bg-white font-sans overflow-x-hidden">
+    <div className="min-h-screen bg-background text-foreground font-sans overflow-x-hidden">
 
       {/* ── NAVBAR ── */}
       <nav className={cn(
         'fixed top-0 left-0 right-0 z-50 transition-all duration-300',
-        scrolled ? 'bg-[#0d1117]/95 backdrop-blur-md shadow-xl' : 'bg-transparent'
+        scrolled ? 'bg-[#11224E]/95 backdrop-blur-md shadow-xl' : 'bg-transparent'
       )}>
         <div className="max-w-7xl mx-auto px-6 h-16 flex items-center justify-between">
           {/* Logo */}
           <button onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })} className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center">
-              <span className="text-white font-black text-sm">RX</span>
+            <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+              <span className="text-primary-foreground font-black text-sm">RX</span>
             </div>
             <span className="text-white font-black text-xl tracking-tight">RYDEX</span>
           </button>
@@ -267,15 +267,10 @@ export default function Landing() {
 
           {/* Desktop CTA */}
           <div className="hidden md:flex items-center gap-3">
-            <button
-              onClick={() => navigate('/login')}
-              className="text-amber-400 hover:text-amber-300 text-sm font-semibold transition-colors border border-amber-500/30 hover:border-amber-400/60 px-4 py-2 rounded-lg"
-            >
-              Sign In
-            </button>
+            <ThemeToggle className="border-white/20 text-white/80 hover:text-white" />
             <button
               onClick={() => scrollTo('#download')}
-              className="bg-amber-500 hover:bg-amber-400 text-white text-sm font-bold px-5 py-2 rounded-lg transition-colors"
+              className="bg-amber-500 hover:bg-amber-400 text-primary-foreground text-sm font-bold px-5 py-2 rounded-lg transition-colors"
             >
               Download App
             </button>
@@ -292,7 +287,7 @@ export default function Landing() {
 
         {/* Mobile Dropdown */}
         {menuOpen && (
-          <div className="md:hidden bg-[#0d1117]/98 border-t border-white/10 px-6 py-4 space-y-4">
+          <div className="md:hidden bg-[#11224E]/98 border-t border-white/10 px-6 py-4 space-y-4">
             {[...NAV_LINKS, { label: 'FAQ', href: '#faq' }].map((link) => (
               <button
                 key={link.label}
@@ -303,10 +298,8 @@ export default function Landing() {
               </button>
             ))}
             <div className="pt-3 border-t border-white/10 flex flex-col gap-3">
-              <button onClick={() => navigate('/login')} className="text-amber-400 text-sm font-semibold text-left">
-                Sign In →
-              </button>
-              <button onClick={() => scrollTo('#download')} className="bg-amber-500 text-white text-sm font-bold px-4 py-2.5 rounded-lg w-full">
+              <ThemeToggle className="w-full justify-start border-white/20 text-white/80" showLabel />
+              <button onClick={() => scrollTo('#download')} className="bg-amber-500 text-primary-foreground text-sm font-bold px-4 py-2.5 rounded-lg w-full">
                 Download App
               </button>
             </div>
@@ -315,7 +308,7 @@ export default function Landing() {
       </nav>
 
       {/* ── HERO ── */}
-      <section className="relative min-h-screen bg-[#0d1117] flex items-center overflow-hidden">
+      <section className="relative min-h-screen bg-[#11224E] flex items-center overflow-hidden">
         {/* Background grid */}
         <div className="absolute inset-0 opacity-10"
           style={{
@@ -340,7 +333,7 @@ export default function Landing() {
               Roadside<br />
               assistance,{' '}
               <span className="text-transparent bg-clip-text"
-                style={{ backgroundImage: 'linear-gradient(135deg, #F59E0B, #EF4444)' }}>
+                style={{ backgroundImage: 'linear-gradient(135deg, #F59E0B, #FBBF24)' }}>
                 reimagined.
               </span>
             </h1>
@@ -409,13 +402,13 @@ export default function Landing() {
         {/* Bottom wave */}
         <div className="absolute bottom-0 left-0 right-0">
           <svg viewBox="0 0 1440 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <path d="M0 80L1440 80L1440 40C1200 80 960 0 720 40C480 80 240 0 0 40L0 80Z" fill="white" />
+            <path d="M0 80L1440 80L1440 40C1200 80 960 0 720 40C480 80 240 0 0 40L0 80Z" fill="hsl(var(--background))" />
           </svg>
         </div>
       </section>
 
       {/* ── HOW IT WORKS ── */}
-      <section id="how-it-works" className="py-24 bg-white">
+      <section id="how-it-works" className="py-24 bg-background">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-16">
             <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 mb-4">
@@ -488,7 +481,7 @@ export default function Landing() {
       </section>
 
       {/* ── TESTIMONIALS ── */}
-      <section className="py-24 bg-white">
+      <section className="py-24 bg-background">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-black text-gray-900 mb-4">What Customers Are Saying</h2>
@@ -610,11 +603,11 @@ export default function Landing() {
       </section>
 
       {/* ── FOR PROVIDERS ── */}
-      <section id="providers" className="py-24 bg-[#0d1117] relative overflow-hidden">
+      <section id="providers" className="py-24 bg-[#11224E] relative overflow-hidden">
         <div className="absolute inset-0 opacity-30">
           <img src={providerHero} alt="Provider" className="w-full h-full object-cover" />
         </div>
-        <div className="absolute inset-0 bg-gradient-to-r from-[#0d1117] via-[#0d1117]/90 to-[#0d1117]/60" />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#11224E] via-[#11224E]/90 to-[#11224E]/60" />
 
         <div className="relative max-w-7xl mx-auto px-6 grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
           <div>
@@ -650,7 +643,7 @@ export default function Landing() {
       <ProviderRegistrationSection />
 
       {/* ── DOWNLOAD ── */}
-      <section id="download" className="py-24 bg-white">
+      <section id="download" className="py-24 bg-background">
         <div className="max-w-4xl mx-auto px-6 text-center">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 mb-6">
             <Phone className="w-3.5 h-3.5 text-amber-600" />
@@ -694,11 +687,11 @@ export default function Landing() {
       </section>
 
       {/* ── FOOTER ── */}
-      <footer className="bg-[#0d1117] border-t border-white/10">
+      <footer className="bg-[#11224E] border-t border-white/10">
         <div className="max-w-7xl mx-auto px-6 py-14 grid grid-cols-1 md:grid-cols-4 gap-10">
           <div className="col-span-1 md:col-span-2">
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-lg bg-amber-500 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
                 <span className="text-white font-black text-sm">RX</span>
               </div>
               <span className="text-white font-black text-xl tracking-tight">RYDEX</span>
@@ -723,9 +716,23 @@ export default function Landing() {
           <div>
             <div className="text-white/60 text-xs font-bold uppercase tracking-wider mb-4">Company</div>
             <ul className="space-y-2">
-              {['About RYDEX', 'For Providers', 'Safety', 'Privacy Policy', 'Terms of Service'].map((item) => (
-                <li key={item}>
-                  <span className="text-white/40 hover:text-white/70 text-sm cursor-pointer transition-colors">{item}</span>
+              {[
+                { label: 'About RYDEX', href: '#about' },
+                { label: 'For Providers', href: '#providers' },
+                { label: 'Safety', href: '#faq' },
+                { label: 'Privacy Policy', href: '/privacy-policy' },
+                { label: 'Terms of Service', href: '/privacy-policy' },
+              ].map((item) => (
+                <li key={item.label}>
+                  {item.href.startsWith('/') ? (
+                    <Link to={item.href} className="text-white/40 hover:text-white/70 text-sm cursor-pointer transition-colors">
+                      {item.label}
+                    </Link>
+                  ) : (
+                    <button onClick={() => scrollTo(item.href)} className="text-white/40 hover:text-white/70 text-sm cursor-pointer transition-colors">
+                      {item.label}
+                    </button>
+                  )}
                 </li>
               ))}
             </ul>

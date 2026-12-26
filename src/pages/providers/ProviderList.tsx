@@ -297,7 +297,10 @@ export default function ProviderList() {
                 </tr>
               ) : (
                 providers.map((provider) => {
-                  const statusInfo = statusConfig[provider.status] || {
+                  const statusInfo = provider.isFlagged ? {
+                    label: 'Flagged',
+                    className: 'bg-orange-100 text-orange-700',
+                  } : statusConfig[provider.status] || {
                     label: provider.status,
                     className: 'status-active',
                   };
@@ -415,7 +418,7 @@ export default function ProviderList() {
                             <Eye className="w-3.5 h-3.5 text-muted-foreground" />
                           </button>
 
-                          {provider.status !== 'active' ? (
+                          {provider.isActive === false || provider.isFlagged ? (
                             <button
                               className="p-1.5 rounded-md hover:bg-green-50 transition-colors"
                               title="Reactivate provider"

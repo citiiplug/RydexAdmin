@@ -1,8 +1,13 @@
-import { useState } from 'react';
-import { Bell, Search, LogOut, User, ChevronDown, Settings, Shield } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Bell, Search, LogOut, User, ChevronDown, Settings, Shield, Loader2 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
-import { cn } from '@/lib/utils';
+import { cn, formatDateTime } from '@/lib/utils';
+import { supabase } from '@/lib/supabase';
+import { getAdminNotifications, markAllNotificationsRead } from '@/services/notificationService';
+import { toast } from 'sonner';
+import ThemeToggle from '@/components/ThemeToggle';
 
 import { ADMIN_ROLE_LABELS } from '@/lib/constants';
 
@@ -15,17 +20,57 @@ const roleLabels = ADMIN_ROLE_LABELS as Record<string, string>;
 export default function Header({ sidebarCollapsed }: HeaderProps) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [showUserMenu, setShowUserMenu] = useState(false);
   const [showNotifications, setShowNotifications] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
+  const { data: notifications = [], isLoading: notificationsLoading, error: notificationsError } = useQuery({
+    queryKey: ['admin-notifications', user?.id],
+    queryFn: getAdminNotifications,
+    enabled: Boolean(user?.id),
+  });
+  const markAllRead = useMutation({
+    mutationFn: markAllNotificationsRead,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin-notifications', user?.id] }),
+    onError: (error: Error) => toast.error(error.message || 'Could not mark notifications as read'),
+  });
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
+  useEffect(() => {
+    if (!user?.id) return;
+    const channel = supabase
+      .channel(`admin-notifications-${user.id}`)
+      .on('postgres_changes', {
+        event: 'INSERT',
+        schema: 'public',
+        table: 'notifications',
+        filter: `user_id=eq.${user.id}`,
+      }, () => {
+        queryClient.invalidateQueries({ queryKey: ['admin-notifications', user.id] });
+      })
+      .subscribe();
+    return () => { void supabase.removeChannel(channel); };
+  }, [user?.id, queryClient]);
+
+  const unreadCount = notifications.filter((notification) => notification.is_read === false || (!notification.is_read && !notification.read_at)).length;
+
+  const handleLogout = async () => {
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      await logout();
+      queryClient.clear();
+      setShowUserMenu(false);
+      navigate('/login', { replace: true });
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : 'Could not sign out. Please try again.');
+    } finally {
+      setIsSigningOut(false);
+    }
   };
 
   return (
     <header className={cn(
-      'fixed top-0 right-0 h-16 bg-white border-b border-border flex items-center justify-between px-6 z-30 transition-all duration-300',
+      'fixed top-0 right-0 h-16 bg-card text-card-foreground border-b border-border flex items-center justify-between px-6 z-30 transition-all duration-300',
       sidebarCollapsed ? 'left-16' : 'left-64'
     )}>
       {/* Search */}
@@ -42,6 +87,7 @@ export default function Header({ sidebarCollapsed }: HeaderProps) {
 
       {/* Right side */}
       <div className="flex items-center gap-3">
+        <ThemeToggle className="h-9 w-9 border-border p-0 text-muted-foreground hover:bg-muted" />
         {/* Live Indicator */}
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-green-50 border border-green-200">
           <div className="live-dot" />
@@ -53,29 +99,27 @@ export default function Header({ sidebarCollapsed }: HeaderProps) {
           <button
             onClick={() => setShowNotifications(!showNotifications)}
             className="relative p-2 rounded-lg hover:bg-muted transition-colors"
+            aria-label={`Notifications${unreadCount ? `, ${unreadCount} unread` : ''}`}
           >
             <Bell className="w-5 h-5 text-muted-foreground" />
-            <span className="absolute top-1 right-1 w-4 h-4 text-[10px] font-bold flex items-center justify-center rounded-full bg-destructive text-white">
-              7
-            </span>
+            {unreadCount > 0 && <span className="absolute top-1 right-1 min-w-4 h-4 px-1 text-[10px] font-bold flex items-center justify-center rounded-full bg-destructive text-white">{unreadCount > 99 ? '99+' : unreadCount}</span>}
           </button>
           {showNotifications && (
             <div className="absolute right-0 top-12 w-80 bg-white border border-border rounded-xl shadow-xl z-50">
-              <div className="px-4 py-3 border-b border-border font-semibold text-sm">Notifications</div>
-              {[
-                { msg: 'New provider verification request from Segun Auto Electric', time: '5m ago', type: 'info' },
-                { msg: 'Dispute RXD-10498 escalated — requires attention', time: '12m ago', type: 'warning' },
-                { msg: 'High dispute volume from Provider: Kemi Adeyemi', time: '1h ago', type: 'error' },
-                { msg: '18 refund requests pending approval', time: '2h ago', type: 'warning' },
-              ].map((n, i) => (
-                <div key={i} className="px-4 py-3 hover:bg-muted/40 border-b border-border last:border-0 cursor-pointer">
-                  <p className="text-xs text-foreground">{n.msg}</p>
-                  <p className="text-[11px] text-muted-foreground mt-1">{n.time}</p>
+              <div className="px-4 py-3 border-b border-border flex items-center justify-between">
+                <span className="font-semibold text-sm">Notifications</span>
+                {unreadCount > 0 && <button onClick={() => markAllRead.mutate()} disabled={markAllRead.isPending} className="text-xs font-semibold text-primary hover:underline">Mark all read</button>}
+              </div>
+              {notificationsLoading ? <p className="px-4 py-6 text-xs text-muted-foreground">Loading notifications...</p> : null}
+              {notificationsError ? <p className="px-4 py-6 text-xs text-destructive">Could not load notifications.</p> : null}
+              {!notificationsLoading && !notificationsError && notifications.length === 0 ? <p className="px-4 py-6 text-xs text-muted-foreground">No notifications.</p> : null}
+              {notifications.map((notification) => (
+                <div key={notification.id} className={cn('px-4 py-3 border-b border-border last:border-0', !notification.is_read && !notification.read_at && 'bg-primary/5')}>
+                  <p className="text-xs font-medium text-foreground">{notification.title}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{notification.body}</p>
+                  <p className="text-[11px] text-muted-foreground mt-1">{formatDateTime(notification.created_at)}</p>
                 </div>
               ))}
-              <div className="px-4 py-2 text-center">
-                <button className="text-xs font-semibold text-primary hover:underline">View all notifications</button>
-              </div>
             </div>
           )}
         </div>
@@ -115,9 +159,11 @@ export default function Header({ sidebarCollapsed }: HeaderProps) {
               <div className="border-t border-border mt-1" />
               <button
                 onClick={handleLogout}
-                className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-destructive hover:bg-destructive/5 transition-colors"
+                disabled={isSigningOut}
+                className="w-full flex items-center gap-2 px-4 py-2.5 text-sm text-destructive hover:bg-destructive/5 transition-colors disabled:opacity-60"
               >
-                <LogOut className="w-4 h-4" /> Sign Out
+                {isSigningOut ? <Loader2 className="w-4 h-4 animate-spin" /> : <LogOut className="w-4 h-4" />}
+                {isSigningOut ? 'Signing out…' : 'Sign Out'}
               </button>
             </div>
           )}
