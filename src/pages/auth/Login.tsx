@@ -4,7 +4,7 @@ import { Eye, EyeOff, AlertCircle, Loader2, CheckCircle, Mail, ArrowLeft } from 
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/lib/supabase';
 import CarimLogo from '@/components/CarimLogo';
-import heroTopdownRoad from '@/assets/hero-topdown-road.jpg';
+import heroTopdownRoad from '@/assets/hero-topdown-road.webp';
 import { toast } from 'sonner';
 
 type View = 'login' | 'forgot' | 'forgot-sent';

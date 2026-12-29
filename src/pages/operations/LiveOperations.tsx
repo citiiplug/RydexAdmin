@@ -20,7 +20,7 @@ import {
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
 import AdminLayout from '@/components/layout/AdminLayout';
-import liveMapImg from '@/assets/live-map.jpg';
+import liveMapImg from '@/assets/live-map.webp';
 import { cn, formatCurrency, formatDateTime, formatStatusLabel } from '@/lib/utils';
 import { REQUEST_STATUS_CONFIG, SERVICE_TYPE_CONFIG } from '@/lib/constants';
 import { useLiveOperations } from '@/hooks/useLiveOperations';

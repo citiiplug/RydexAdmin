@@ -7,12 +7,12 @@ import {
 import { cn } from '@/lib/utils';
 import ProviderRegistrationSection from '@/components/features/ProviderRegistrationSection';
 import CarimLogo from '@/components/CarimLogo';
-import heroTopdownRoad from '@/assets/hero-topdown-road.jpg';
-import providerHero from '@/assets/provider-hero.jpg';
-import serviceRepair from '@/assets/service-repair.jpg';
-import serviceTowing from '@/assets/service-towing.jpg';
-import serviceDiagnostic from '@/assets/service-diagnostic.jpg';
-import serviceEmergency from '@/assets/service-emergency.jpg';
+import heroTopdownRoad from '@/assets/hero-topdown-road.webp';
+import providerHero from '@/assets/provider-hero.webp';
+import serviceRepair from '@/assets/service-repair.webp';
+import serviceTowing from '@/assets/service-towing.webp';
+import serviceDiagnostic from '@/assets/service-diagnostic.webp';
+import serviceEmergency from '@/assets/service-emergency.webp';
 import { Link } from 'react-router-dom';
 
 const NAV_LINKS = [
@@ -433,29 +433,29 @@ export default function Landing() {
 
       {/* ── 50/50 SPLIT HERO (Responsive across Mobile, Tablet & Desktop) ── */}
       <section className="relative bg-white border-b border-slate-200/70">
-        <div className="grid grid-cols-1 lg:grid-cols-12 lg:min-h-[680px]">
+        <div className="grid grid-cols-1 md:grid-cols-12 md:min-h-[560px] lg:min-h-[660px]">
           {/* Left 50%: Clean White Copy & Checkmarks */}
-          <div className="lg:col-span-6 flex flex-col justify-center px-5 sm:px-10 lg:pl-12 lg:pr-10 xl:pr-14 pt-24 pb-10 sm:pt-28 sm:pb-12 lg:py-24 bg-white">
-            <div className="w-full max-w-[440px] mx-auto lg:ml-auto lg:mr-0 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F8FAFC] border border-slate-200/80 mb-5">
+          <div className="md:col-span-6 flex flex-col justify-center px-5 sm:px-8 md:pl-8 md:pr-6 lg:pl-12 lg:pr-10 xl:pr-14 pt-24 pb-8 sm:pt-28 sm:pb-10 md:py-24 bg-white">
+            <div className="w-full max-w-[440px] mx-auto md:ml-auto md:mr-0 text-center md:text-left">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#F8FAFC] border border-slate-200/80 mb-4 sm:mb-5">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
                 <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
                   24/7 Roadside Assistance
                 </span>
               </div>
 
-              <h1 className="text-[2.2rem] sm:text-5xl lg:text-[3.35rem] font-extrabold text-[#0F1A44] leading-[1.08] tracking-[-0.035em] mb-4 sm:mb-5">
+              <h1 className="text-[2.1rem] sm:text-[2.75rem] md:text-[2.35rem] lg:text-[3.1rem] xl:text-[3.35rem] font-extrabold text-[#0F1A44] leading-[1.08] tracking-[-0.035em] mb-4 sm:mb-5">
                 Get a verified
                 <br />
                 mechanic{' '}
                 <span className="text-slate-400">in minutes.</span>
               </h1>
 
-              <p className="text-slate-500 text-sm sm:text-base leading-relaxed mb-6 sm:mb-7 max-w-sm mx-auto lg:mx-0">
+              <p className="text-slate-500 text-sm md:text-[14.5px] lg:text-base leading-relaxed mb-6 sm:mb-7 max-w-sm mx-auto md:mx-0">
                 Request a certified mechanic or tow truck, track live arrival, and approve your quote before work begins.
               </p>
 
-              <div className="mb-7 sm:mb-8">
+              <div className="mb-6 sm:mb-8">
                 <button
                   onClick={() => scrollTo('#download')}
                   className="w-full sm:w-auto bg-[#0F1A44] hover:bg-[#1C3575] text-white font-semibold px-7 py-3.5 rounded-full text-sm transition-all shadow-[0_10px_25px_-5px_rgba(15,26,68,0.28)]"
@@ -464,7 +464,7 @@ export default function Landing() {
                 </button>
               </div>
 
-              <ul className="space-y-2.5 text-[13.5px] sm:text-[14px] text-slate-600 font-medium inline-block text-left">
+              <ul className="space-y-2.5 text-[13px] sm:text-[13.5px] lg:text-[14px] text-slate-600 font-medium inline-block text-left">
                 {[
                   'Dispatched to your exact GPS pin',
                   'Live arrival tracking on the map',
@@ -481,37 +481,39 @@ export default function Landing() {
           </div>
 
           {/* Right 50%: Photorealistic Top-Down Road Visual + Floating Status Card */}
-          <div className="lg:col-span-6 relative h-[360px] sm:h-[440px] lg:h-auto lg:min-h-full bg-[#F1F5F9] overflow-hidden">
-            <img
-              src={heroTopdownRoad}
-              alt="CARIM live roadside navigation"
-              fetchPriority="high"
-              decoding="async"
-              className="absolute inset-0 w-full h-full object-cover object-left sm:object-center"
-            />
-            {/* Soft left edge blend into white column */}
-            <div className="pointer-events-none hidden lg:block absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-white/50 to-transparent" />
+          <div className="md:col-span-6 relative bg-white md:bg-[#F1F5F9]">
+            <div className="relative h-[300px] sm:h-[380px] md:h-full md:min-h-full bg-[#F1F5F9] overflow-hidden">
+              <img
+                src={heroTopdownRoad}
+                alt="CARIM live roadside navigation"
+                fetchPriority="high"
+                decoding="async"
+                className="absolute inset-0 w-full h-full object-cover object-[center_22%] sm:object-[25%_22%] md:object-[22%_center] lg:object-center"
+              />
+              {/* Soft left edge blend into white column */}
+              <div className="pointer-events-none hidden md:block absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-white/50 to-transparent" />
+            </div>
 
-            {/* Floating White Location / Dispatch Card (never covers car on any screen) */}
-            <div className="absolute right-3 bottom-3 sm:right-6 sm:bottom-6 lg:right-5 xl:right-10 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 z-10 w-[210px] sm:w-[250px] xl:w-[275px] rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/80 p-3.5 sm:p-5 shadow-[0_24px_60px_-15px_rgba(15,26,68,0.22)]">
-              <div className="inline-flex items-center gap-1 bg-emerald-500 text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-2 sm:mb-3">
+            {/* Floating White Location / Dispatch Card: stacked cleanly below on <sm, floating on sm+ */}
+            <div className="relative -mt-10 mx-4 mb-6 sm:mt-0 sm:mx-0 sm:mb-0 sm:absolute sm:right-5 sm:top-1/2 sm:-translate-y-1/2 md:top-auto md:translate-y-0 md:right-3 md:bottom-4 lg:bottom-auto lg:top-1/2 lg:-translate-y-1/2 lg:right-5 xl:right-10 z-10 sm:w-[240px] md:w-[205px] lg:w-[248px] xl:w-[275px] rounded-2xl bg-white/95 backdrop-blur-md border border-slate-200/80 p-4 md:p-3.5 lg:p-5 shadow-[0_24px_60px_-15px_rgba(15,26,68,0.18)]">
+              <div className="inline-flex items-center gap-1 bg-emerald-500 text-white text-[10px] sm:text-[11px] font-bold px-2.5 py-0.5 rounded-full mb-2 lg:mb-3">
                 <Star className="w-2.5 h-2.5 sm:w-3 sm:h-3 fill-white text-white" />
                 4.9 / 5
               </div>
 
-              <div className="text-base sm:text-lg font-extrabold text-[#0F1A44] tracking-tight">Lekki Phase 1</div>
-              <div className="text-[11px] sm:text-xs text-slate-400 font-medium mb-2 sm:mb-3">Lagos, Nigeria</div>
+              <div className="text-base lg:text-lg font-extrabold text-[#0F1A44] tracking-tight">Lekki Phase 1</div>
+              <div className="text-[11px] lg:text-xs text-slate-400 font-medium mb-2 lg:mb-3">Lagos, Nigeria</div>
 
-              <p className="hidden sm:block text-xs text-slate-600 leading-relaxed mb-4">
+              <p className="text-xs md:hidden lg:block text-slate-600 leading-relaxed mb-3 lg:mb-4">
                 <strong className="text-[#0F1A44]">324 drivers</strong> assisted near this corridor in the last 7 days.
               </p>
 
-              <div className="border-t border-slate-100 py-2 flex items-center justify-between text-[11px] sm:text-xs">
+              <div className="border-t border-slate-100 py-2 flex items-center justify-between text-[11px] lg:text-xs">
                 <span className="text-slate-500 font-medium">Avg. arrival</span>
                 <span className="font-bold text-[#0F1A44]">14 min</span>
               </div>
 
-              <div className="border-t border-slate-100 py-2 flex items-center justify-between text-[11px] sm:text-xs">
+              <div className="border-t border-slate-100 py-2 flex items-center justify-between text-[11px] lg:text-xs">
                 <span className="text-slate-500 font-medium">Verified pros</span>
                 <span className="inline-flex items-center gap-1.5 font-bold text-[#0F1A44]">
                   <span className="w-1.5 h-1.5 rounded-full bg-[#F59E0B]" />
@@ -521,7 +523,7 @@ export default function Landing() {
 
               <button
                 onClick={() => scrollTo('#download')}
-                className="mt-1 pt-2 border-t border-slate-100 w-full flex items-center justify-between text-[11px] sm:text-xs font-semibold text-[#0F1A44] hover:text-[#1C3575] transition-colors"
+                className="mt-1 pt-2 border-t border-slate-100 w-full flex items-center justify-between text-[11px] lg:text-xs font-semibold text-[#0F1A44] hover:text-[#1C3575] transition-colors"
               >
                 <span>Request a mechanic</span>
                 <ChevronRight className="w-3.5 h-3.5" />
@@ -1104,6 +1106,14 @@ export default function Landing() {
               <li>
                 <Link to="/terms" className="text-white/50 hover:text-white transition-colors">
                   Terms of Service
+                </Link>
+              </li>
+              <li className="pt-2">
+                <Link
+                  to="/delete-account"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-white/80 hover:bg-white/15 hover:text-white transition-colors"
+                >
+                  Delete Account
                 </Link>
               </li>
             </ul>

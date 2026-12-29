@@ -1,4 +1,4 @@
-import carimMark from '@/assets/carim-mark.png';
+import carimMark from '@/assets/carim-mark.webp';
 import { cn } from '@/lib/utils';
 
 interface CarimLogoProps {

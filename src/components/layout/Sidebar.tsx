@@ -9,7 +9,7 @@ import {
 } from 'lucide-react';
 import { NAVIGATION } from '@/constants/navigation';
 import CarimLogo from '@/components/CarimLogo';
-import carimMark from '@/assets/carim-mark.png';
+import carimMark from '@/assets/carim-mark.webp';
 import { cn } from '@/lib/utils';
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
