@@ -38,22 +38,22 @@ export default function Dashboard() {
     <AdminLayout>
       <div className="page-header">
         <div>
-          <h1 className="page-title">Dashboard</h1>
+          <h1 className="page-title tracking-tight">Dashboard</h1>
           <p className="page-subtitle">
-            RYDEX Operations Overview — {new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+            CARIM Operations Overview — {new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
           </p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={() => refetch()}
             disabled={isLoading}
-            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold text-muted-foreground hover:text-foreground bg-muted hover:bg-muted/80 transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold text-muted-foreground hover:text-foreground bg-card border border-border hover:bg-muted transition-colors"
             title="Refresh dashboard stats"
           >
             <RefreshCw className={cn('w-3.5 h-3.5', isLoading && 'animate-spin')} />
             Refresh
           </button>
-          <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-green-50 border border-green-200">
+          <div className="flex items-center gap-2 px-3.5 py-2 rounded-full bg-green-50 border border-green-200">
             <div className="live-dot" />
             <span className="text-xs font-semibold text-green-700">
               {isLiveConnected ? 'Live DB' : 'Demo'}
@@ -63,7 +63,7 @@ export default function Dashboard() {
       </div>
 
       {/* KPI Grid */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-4 mb-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 mb-4">
         <KPICard title="Total Customers" value={kpi.totalCustomers.toLocaleString()} subtitle="Platform users" change={formatChange(changes.newCustomersMonth, "+284 this month")} changeType="positive" icon={Users} iconBg="bg-blue-100" iconColor="text-blue-600" />
         <KPICard title="Pending Approvals" value={kpi.pendingCustomers} subtitle="Customers" alert={kpi.pendingCustomers > 100} icon={ShieldCheck} iconBg="bg-amber-100" iconColor="text-amber-600" />
         <KPICard title="Total Providers" value={kpi.totalProviders.toLocaleString()} subtitle="Service providers" change={formatChange(changes.newProvidersMonth, "+47 this month")} changeType="positive" icon={Wrench} iconBg="bg-purple-100" iconColor="text-purple-600" />
@@ -73,7 +73,7 @@ export default function Dashboard() {
         <KPICard title="Active Jobs" value={kpi.activeJobs} subtitle="In service" icon={Briefcase} iconBg="bg-indigo-100" iconColor="text-indigo-600" />
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-4 mb-8">
         <KPICard title="Completed Today" value={kpi.completedToday} change={formatChange(changes.completedToday, "+12% vs yesterday")} changeType="positive" icon={CheckCircle} iconBg="bg-green-100" iconColor="text-green-600" />
         <KPICard title="Cancelled Today" value={kpi.cancelledToday} change={formatChange(changes.cancelledToday, "-3% vs yesterday")} changeType="positive" icon={XCircle} iconBg="bg-red-100" iconColor="text-red-600" />
         <KPICard title="Revenue Today" value={formatCurrency(kpi.revenueToday)} change={formatChange(changes.revenueToday, "+8% vs yesterday")} changeType="positive" emphasis icon={DollarSign} iconBg="bg-primary/10" iconColor="text-primary" />
@@ -97,15 +97,15 @@ export default function Dashboard() {
               <AreaChart data={revenueData}>
                 <defs>
                   <linearGradient id="revenueGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#F59E0B" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#F59E0B" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#0F1A44" stopOpacity={0.22} />
+                    <stop offset="95%" stopColor="#0F1A44" stopOpacity={0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="month" tick={{ fontSize: 12 }} />
-                <YAxis tickFormatter={(v) => `₦${(v / 1000000).toFixed(0)}M`} tick={{ fontSize: 12 }} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                <YAxis tickFormatter={(v) => `₦${(v / 1000000).toFixed(0)}M`} tick={{ fontSize: 12, fill: '#64748B' }} axisLine={false} tickLine={false} />
                 <Tooltip formatter={(v: number, name: string) => name === 'revenue' ? [formatCurrency(v), 'Revenue'] : [v.toLocaleString(), 'Jobs']} />
-                <Area type="monotone" dataKey="revenue" stroke="#F59E0B" fill="url(#revenueGrad)" strokeWidth={2} />
+                <Area type="monotone" dataKey="revenue" stroke="#0F1A44" fill="url(#revenueGrad)" strokeWidth={2.5} />
               </AreaChart>
             </ResponsiveContainer>
           </div>
@@ -119,7 +119,7 @@ export default function Dashboard() {
           <div className="p-6">
             <ResponsiveContainer width="100%" height={180}>
               <PieChart>
-                <Pie data={serviceTypes} cx="50%" cy="50%" outerRadius={70} dataKey="value" label={({ name, value }) => `${value}%`} labelLine={false}>
+                <Pie data={serviceTypes} cx="50%" cy="50%" innerRadius={44} outerRadius={72} paddingAngle={3} dataKey="value" label={({ value }) => `${value}%`} labelLine={false}>
                   {serviceTypes.map((entry, index) => (
                     <Cell key={index} fill={entry.color} />
                   ))}
@@ -156,12 +156,12 @@ export default function Dashboard() {
           <div className="p-6">
             <ResponsiveContainer width="100%" height={180}>
               <BarChart data={satisfaction}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="week" tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} domain={[80, 100]} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
+                <XAxis dataKey="week" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: '#64748B' }} domain={[80, 100]} axisLine={false} tickLine={false} />
                 <Tooltip />
-                <Bar dataKey="satisfied" fill="#22C55E" radius={[3, 3, 0, 0]} />
-                <Bar dataKey="disputed" fill="#EF4444" radius={[3, 3, 0, 0]} />
+                <Bar dataKey="satisfied" fill="#0F1A44" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="disputed" fill="#EF4444" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>

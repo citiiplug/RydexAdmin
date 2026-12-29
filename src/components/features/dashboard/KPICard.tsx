@@ -46,7 +46,7 @@ export default function KPICard({
       </div>
       {/* Value */}
       <div className={cn(
-        'text-2xl font-bold leading-none truncate',
+        'text-2xl font-extrabold leading-none truncate tabular-nums tracking-tight',
         emphasis ? 'text-primary' : alert ? 'text-destructive' : 'text-foreground'
       )}>
         {value}

@@ -70,17 +70,17 @@ export default function Header({ sidebarCollapsed }: HeaderProps) {
 
   return (
     <header className={cn(
-      'fixed top-0 right-0 h-16 bg-card text-card-foreground border-b border-border flex items-center justify-between px-6 z-30 transition-all duration-300',
+      'fixed top-0 right-0 h-16 bg-card/90 backdrop-blur-md text-card-foreground border-b border-border flex items-center justify-between px-6 z-30 transition-all duration-300',
       sidebarCollapsed ? 'left-16' : 'left-64'
     )}>
       {/* Search */}
       <div className="flex items-center gap-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <input
             type="text"
             placeholder="Search customers, providers, jobs..."
-            className="pl-9 pr-4 py-2 text-sm border border-input rounded-lg bg-background w-72 focus:outline-none focus:ring-2 focus:ring-ring"
+            className="pl-10 pr-4 py-2 text-sm border border-border rounded-full bg-background w-64 sm:w-80 focus:outline-none focus:ring-2 focus:ring-ring transition-all"
           />
         </div>
       </div>

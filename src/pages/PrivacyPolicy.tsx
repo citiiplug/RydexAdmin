@@ -1,301 +1,224 @@
-import { ArrowLeft, FileText, ShieldCheck } from 'lucide-react';
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { ArrowLeft, FileText } from 'lucide-react';
+import CarimLogo from '@/components/CarimLogo';
 
-const sections = [
+interface PolicySection {
+  id: string;
+  title: string;
+  paragraphs?: string[];
+  bullets?: string[];
+}
+
+const sections: PolicySection[] = [
   {
-    title: '1. Introduction and Acceptance',
+    id: '1',
+    title: '1. Introduction and Scope',
     paragraphs: [
-      'This User Policy (“Policy”) explains the rules and responsibilities that apply when a person accesses or uses the RYDEX website, mobile application, platform, customer-support channels or related services (collectively, the “Platform”). RYDEX provides a digital platform intended to help vehicle owners request roadside assistance and connect with independent automotive service providers, including mechanics and towing operators.',
-      'By creating an account, submitting a service request, accepting a quotation, providing services through the Platform or otherwise using the Platform, you confirm that you have read and agree to this Policy and any applicable Terms and Conditions, Privacy Policy, payment terms and service-specific rules. If you do not agree, do not use the Platform.',
-      'This Policy should be read together with RYDEX’s Terms and Conditions and Privacy Policy. If there is a conflict, the applicable signed agreement or specific service terms will govern to the extent stated in that document.',
+      'This Privacy Policy explains how Compellers Mobile Service Limited ("CARIM", "we", "us", or "our") collects, uses, stores, shares, and protects personal information when you use the CARIM mobile application, website, and related roadside assistance services (collectively, the "Platform").',
+      'By creating an account, requesting roadside assistance, registering as a service provider, or using the CARIM Platform, you acknowledge the practices described in this Privacy Policy.',
     ],
   },
   {
-    title: '2. Definitions',
-    bullets: [
-      '“RYDEX” means the operator of the Platform.',
-      '“User” means any person who accesses or uses the Platform, including a Customer or Service Provider.',
-      '“Customer” means a vehicle owner, driver or authorised representative requesting assistance.',
-      '“Service Provider” means an independent mechanic, towing operator or other automotive service professional listed on or engaged through the Platform.',
-      '“Service Request” means a request submitted through RYDEX for diagnosis, repair, towing or another available service.',
-      '“Diagnosis” means an inspection or assessment intended to identify a vehicle fault or likely cause of a problem.',
-      '“Quotation” means the proposed price and scope of work submitted by a Service Provider for the Customer’s consideration.',
-      '“Platform Fee” means any fee charged by RYDEX for access to or use of the Platform, where applicable.',
-      '“Personal Data” has the meaning given under applicable data protection law.',
-    ],
-  },
-  {
-    title: '3. Scope of RYDEX Services',
+    id: '2',
+    title: '2. Information We Collect',
     paragraphs: [
-      'Depending on location, provider availability and the features enabled in the relevant version of the Platform, RYDEX may facilitate quick repairs, towing, vehicle assessment, spare-parts listings, communication, tracking, payment facilitation, ratings and service history.',
-      'The features available may vary by location and may be changed, suspended or discontinued. RYDEX does not guarantee that a provider or service will be available in every area or at every time.',
+      'We collect only the information necessary to connect vehicle owners with verified mechanics, towing operators, and roadside assistance professionals, and to keep the Platform safe and reliable.',
     ],
-  },
-  {
-    title: '4. Account Registration and Security',
     bullets: [
-      'Provide accurate, current and complete registration and contact information.',
-      'You must be legally capable of entering into a binding agreement. If you act for a company or another person, confirm that you have authority to do so.',
-      'Keep your password, one-time codes and account credentials confidential.',
-      'Notify RYDEX promptly if you suspect unauthorised access, account compromise or misuse.',
-      'Do not create an account using another person’s identity, impersonate another user or provide false vehicle, location or payment information.',
-      'RYDEX may request reasonable identity, vehicle, business or qualification information to verify an account or help prevent fraud and unsafe activity.',
+      'Account and Profile Information: Your full name, email address, phone number, authentication credentials, profile photo, and role (customer or service provider).',
+      'Vehicle and Service Request Details: Vehicle make, model, year, registration details, fault descriptions, diagnostic notes, quotations, invoices, and service history.',
+      'Service Provider Verification (KYC) Data: Government-issued identity documents, CAC business registration details, professional certifications, workshop/base location (State and LGA), and bank account details for payouts.',
+      'Location Data: Precise GPS coordinates and approximate location collected while you use the app, go online as a provider, or participate in an active dispatch so we can match nearby providers and display live arrival ETAs.',
+      'Media and Communications: Photos, videos, and audio/microphone media you choose to upload or record for vehicle fault diagnosis, inspection proof, or profile pictures, as well as in-app chat messages and support inquiries.',
+      'Payment and Transaction Information: Payment references, wallet balances, payout records, and refund history processed via our third-party payment partners. We do not store full card numbers or CVV codes on our servers.',
+      'Device and Technical Data: Device model, operating system version, app version, crash logs, and push notification tokens.',
     ],
   },
   {
-    title: '5. Customer Responsibilities',
+    id: '3',
+    title: '3. How We Use Your Information',
     bullets: [
-      'Provide an accurate vehicle description, registration details where requested, symptoms, photographs and a clear description of the problem.',
-      'Provide a correct service location and ensure the vehicle can be accessed safely.',
-      'Remain reachable using the phone number or communication tools supplied in the request.',
-      'Disclose known safety issues, vehicle modifications, hazardous loads, security concerns or other facts that may affect the service.',
-      'Do not request unlawful, unsafe or unrelated work.',
-      'Review the diagnosis and quotation carefully and ask questions before approving work.',
-      'Keep copies of receipts, quotations, approvals and relevant communications.',
+      'To create and manage your CARIM account and authenticate your sessions.',
+      'To match customers with nearby verified mechanics or towing providers and display real-time dispatch tracking and ETAs.',
+      'To enable fault diagnosis, quotation review, job approval, and in-app communication between customers and providers.',
+      'To verify service provider identity, qualifications, and payout eligibility.',
+      'To process payments, escrow holds, provider payouts, and refunds securely.',
+      'To send essential service notifications (job updates, arrival alerts, security codes, and payout status).',
+      'To investigate disputes, prevent fraud, enforce our Terms of Service, and comply with Nigerian and international legal obligations.',
     ],
   },
   {
-    title: '6. Service Request, Diagnosis and Approval Process',
+    id: '4',
+    title: '4. App Permissions',
     paragraphs: [
-      'A service request follows these stages: request, matching, attendance, diagnosis, quotation, customer approval and completion. RYDEX may display or assign available service providers. An estimated arrival time is indicative only unless expressly confirmed.',
+      'The CARIM mobile app may request the following device permissions, which you can manage at any time in your device settings:',
     ],
     bullets: [
-      'The provider attends the stated location, subject to availability and safety.',
-      'Before repair work begins, the provider should provide an itemised quotation describing proposed work, parts, labour, additional charges and limitations.',
-      'The Customer must approve the quotation through the Platform or another recorded method accepted by RYDEX before chargeable repair work begins.',
-      'Fresh approval is required before materially different work or additional charges.',
-      'The provider completes the approved work, records completion and provides a receipt or service summary.',
+      'Location (When in Use / Active Dispatch): Used to detect your breakdown or service location, match nearby mechanics or tow trucks, and share live arrival ETAs.',
+      'Camera and Photo Library: Used to capture or attach vehicle fault photos, inspection proof, verification documents, and profile pictures.',
+      'Microphone: Used only when you record or play diagnostic audio/video media.',
+      'Face ID / Biometrics: Used locally on your device to confirm sensitive actions such as wallet payouts and account deletion. Biometric data never leaves your device.',
+      'Notifications: Used to deliver real-time service requests, dispatch status updates, and security alerts.',
     ],
   },
   {
-    title: '7. Fees, Quotations and Payments',
-    bullets: [
-      'Any call-out fee, diagnosis fee, towing charge, platform fee, estimated service charge, taxes and payment terms should be displayed or explained before confirmation.',
-      'Illustrative fees must not be treated as final prices unless confirmed in the live Platform and current price schedule.',
-      'The Customer is responsible for reviewing fees and the provider’s quotation before approving a service.',
-      'A diagnosis fee may be payable if clearly disclosed before the request and the Customer decides not to proceed.',
-      'Payment methods may include card, bank transfer, wallet or other methods enabled by RYDEX.',
-      'Uploading a screenshot or stating that a transfer was made does not confirm payment. RYDEX or its payment partner may verify payment status.',
-      'Where a third-party payment provider is used, that provider’s terms may also apply.',
-      'Do not pay a provider outside the Platform for an in-Platform transaction unless RYDEX expressly permits it.',
-    ],
-  },
-  {
-    title: '8. Cancellations, No-Shows and Refunds',
-    bullets: [
-      'Customers may cancel through the Platform or support channel, subject to disclosed cancellation charges.',
-      'Cancellation before a provider is accepted or travelling may qualify for a full refund less clearly disclosed third-party payment charges where legally permitted.',
-      'A reasonable disclosed call-out or cancellation charge may apply if the provider has been dispatched or has travelled.',
-      'A completed diagnosis or service is generally not refundable solely because the Customer declines further repair, where the fee and scope were disclosed.',
-      'Customers may be eligible for a refund or re-performance if a provider fails to attend or does not provide the paid service.',
-      'Defective, incomplete or materially different services should be reported promptly with supporting details.',
-      'Approved refunds are normally returned through the original payment method, subject to payment provider or bank processing times.',
-    ],
-  },
-  {
-    title: '9. Service Provider Standards and Responsibilities',
-    bullets: [
-      'Maintain accurate profile, contact, service-area, qualification and business information.',
-      'Provide services only within your competence, training, tools and lawful authorisations.',
-      'Treat Customers respectfully and communicate clearly, honestly and professionally.',
-      'Arrive at the agreed location within the communicated time or promptly notify the Customer of delays.',
-      'Explain the diagnosis and provide an itemised quotation before chargeable work.',
-      'Obtain Customer approval before repairs or additional charges, except narrowly limited urgent safety steps permitted by this Policy.',
-      'Disclose whether parts are new, used, refurbished, genuine or aftermarket where relevant.',
-      'Do not misrepresent faults, inflate charges, demand unauthorised payments or misuse Customer property.',
-      'Keep Customer information confidential and record completion honestly.',
-      'Maintain required insurance, licences, permits and other authorisations.',
-    ],
-  },
-  {
-    title: '10. Towing-Specific Rules',
-    bullets: [
-      'Customers disclose vehicle type, condition, location, access restrictions and special handling requirements.',
-      'Towing operators confirm the destination, towing method, estimated charges and additional fees before proceeding.',
-      'Customers remove valuables where safe and document visible vehicle condition before handover.',
-      'Towing operators take reasonable care when loading, securing, transporting and unloading vehicles.',
-      'Customers confirm that the destination is authorised to receive the vehicle.',
-      'Damage, incidents, delays or destination changes must be reported promptly.',
-    ],
-  },
-  {
-    title: '11. Safety, Emergencies and Prohibited Conduct',
+    id: '5',
+    title: '5. How We Share Your Information',
     paragraphs: [
-      'RYDEX is not an emergency-response service. If a person is in immediate danger or a serious incident, fire, crime or medical emergency occurs, contact the relevant emergency authorities first and move to a safe place if possible.',
+      'We do not sell your personal information. We share data only in the following limited circumstances:',
     ],
     bullets: [
-      'Do not use the Platform for illegal activity, fraud, theft, harassment, threats or discriminatory conduct.',
-      'Do not submit false, misleading, malicious or duplicate service requests.',
-      'Do not interfere with another user’s account, vehicle, device, data or service request.',
-      'Do not bypass Platform security, scrape restricted information, upload malware or disrupt the Platform.',
-      'Do not advertise unrelated products or services without RYDEX’s permission.',
-      'Do not carry out dangerous roadside work where conditions are unsafe.',
+      'Between Customers and Service Providers: When a service request is matched or accepted, relevant details (name, vehicle info, fault description, location, and contact/chat access) are shared so the service can be completed.',
+      'Service and Infrastructure Providers: Trusted third-party providers that power our backend database, authentication, cloud storage, mapping/location services, push notifications (e.g., Expo/Firebase), and payment processing (e.g., Paystack/Stripe).',
+      'Legal and Safety Disclosures: When required by law, court order, or regulatory authority, or when reasonably necessary to protect the safety, rights, or property of users, CARIM, or the public.',
     ],
   },
   {
-    title: '12. Ratings, Reviews and User Content',
+    id: '6',
+    title: '6. Data Retention and Security',
     paragraphs: [
-      'Users may submit ratings, reviews, photographs or feedback based on their genuine experience. Content must be truthful, relevant and lawful.',
+      'We retain personal data only for as long as needed to provide the Platform, maintain transaction and tax records, resolve disputes, and comply with applicable law.',
+      'We use encryption in transit (HTTPS/TLS), access controls, and secure cloud infrastructure to protect your information against unauthorised access, alteration, or loss. Identity documents submitted for provider vetting are encrypted and restricted to authorised verification personnel.',
+    ],
+  },
+  {
+    id: '7',
+    title: '7. Account and Data Deletion',
+    paragraphs: [
+      'You may delete your CARIM account and associated personal data at any time:',
     ],
     bullets: [
-      'Do not post private information, abuse, threats, discriminatory remarks or knowingly false allegations.',
-      'By submitting content, you grant RYDEX a non-exclusive, worldwide, royalty-free licence to host, reproduce and display it for operating, improving and promoting the Platform, subject to applicable law and the Privacy Policy.',
-      'RYDEX may remove content that breaches this Policy or applicable law.',
+      'In the CARIM App: Open your Profile or Dashboard, select "Delete Account", and follow the confirmation steps.',
+      'By Email Request: Visit https://rydex.compellersdigitals.com/delete-account or send a deletion request from your registered email address to info@compellersdigitals.com with the subject "Account Deletion Request — CARIM".',
+      'Upon verified deletion, we remove or anonymise your personal profile data within 30 days, except where limited transaction or legal compliance records must be retained by law.',
     ],
   },
   {
-    title: '13. Privacy, Location and Communications',
+    id: '8',
+    title: '8. Your Privacy Rights',
     paragraphs: [
-      'RYDEX may process account details, contact information, vehicle information, service requests, payment status, device information, communications, ratings and location data to operate the Platform, match users with providers, support transactions, prevent fraud, improve services and meet legal obligations.',
+      'Depending on your jurisdiction (including the Nigeria Data Protection Act), you have the right to:',
     ],
     bullets: [
-      'Location access should be requested only when needed for locating a Customer, dispatching a provider or tracking a service.',
-      'RYDEX should explain data practices, legal bases, retention periods, user rights, sharing arrangements and complaint channels in a separate Privacy Policy.',
-      'Service calls, messages, notifications and transaction updates may be sent to contact details provided by the user.',
-      'Marketing communications should follow applicable consent and opt-out requirements.',
-      'Relevant request information may be shared with selected providers, payment processors, technology vendors, support personnel or authorities where lawful and necessary.',
+      'Request access to the personal information we hold about you.',
+      'Request correction of inaccurate or incomplete information.',
+      'Request deletion of your account and personal data.',
+      'Withdraw consent for optional permissions (such as location or notifications) via your device settings.',
+      'Lodge a complaint with us or with the Nigeria Data Protection Commission (NDPC).',
     ],
   },
   {
-    title: '14. Third-Party Providers and Platform Role',
+    id: '9',
+    title: "9. Children's Privacy",
     paragraphs: [
-      'Unless RYDEX expressly states otherwise, mechanics, towing operators and other Service Providers are independent third-party service providers and are not employees, agents or partners of RYDEX merely because they use the Platform.',
-      'RYDEX facilitates discovery, communication, request management and, where enabled, payment coordination. Verification checks do not guarantee competence, conduct, insurance, availability or service outcomes. The provider is responsible for the professional performance of the service they accept.',
+      'CARIM is not directed to individuals under the age of 18, and we do not knowingly collect personal information from children. If you believe a minor has provided personal data to us, please contact info@compellersdigitals.com so we can remove it.',
     ],
   },
   {
-    title: '15. Complaints, Disputes and Support',
+    id: '10',
+    title: '10. Changes to This Policy',
+    paragraphs: [
+      'We may update this Privacy Policy from time to time to reflect changes in our services or legal requirements. Any updates will be posted on this page with an updated effective date.',
+    ],
+  },
+  {
+    id: '11',
+    title: '11. Contact Us',
+    paragraphs: [
+      'If you have any questions, privacy requests, or complaints about this Privacy Policy or how CARIM handles your data, please contact:',
+    ],
     bullets: [
-      'Report complaints through RYDEX in-app support, info@compellersdigitals.com or +234 706 199 4082.',
-      'Include the request or transaction reference, date, provider details, a clear issue description and supporting photographs, receipts or messages.',
-      'RYDEX may review records, contact parties and request information to facilitate a fair resolution.',
-      'Users must cooperate honestly and must not threaten, intimidate or retaliate.',
-      'A resolution may include correction, re-performance, partial or full refund, provider review or another reasonable outcome.',
-    ],
-  },
-  {
-    title: '16. Suspension, Restriction and Termination',
-    paragraphs: [
-      'RYDEX may warn, restrict, suspend or terminate an account or access to features where it reasonably believes a user breached this Policy, provided false information, engaged in fraud or unsafe conduct, threatened another person, failed to meet provider standards, created a security risk or used the Platform unlawfully.',
-      'Immediate action may be taken without prior notice where necessary to protect users, vehicles, funds, data or the Platform, or to comply with law. Termination does not remove accrued payment obligations or rights and responsibilities.',
-    ],
-  },
-  {
-    title: '17. Availability, Technology and Offline Conditions',
-    bullets: [
-      'The Platform may be unavailable due to maintenance, network failure, power interruption, device limitations, third-party outages or circumstances outside RYDEX’s reasonable control.',
-      'GPS, maps, estimated arrival times, notifications and live tracking may be delayed or inaccurate.',
-      'A request is not confirmed until the Platform indicates successful submission or acceptance.',
-      'Users should not assume a message, payment instruction or request was received unless confirmed.',
-      'RYDEX may update supported devices, features and technical requirements.',
-    ],
-  },
-  {
-    title: '18. Intellectual Property',
-    paragraphs: [
-      'The RYDEX name, logo, design, software, text, graphics and other Platform materials are owned by or licensed to RYDEX, except for third-party materials and user-submitted content.',
-      'Users receive a limited, revocable, non-transferable right to use the Platform for its intended purpose. Users must not copy, modify, reverse engineer, distribute or commercially exploit Platform materials except as permitted by law or with RYDEX’s written permission.',
-    ],
-  },
-  {
-    title: '19. Disclaimers and Limitation of Liability',
-    paragraphs: [
-      'To the extent permitted by law, the Platform is provided on an “as available” basis. RYDEX does not guarantee uninterrupted access, the availability of a particular provider, a specific arrival time, a diagnosis outcome or that a repair will resolve every vehicle problem.',
-      'Diagnosis and repair depend on the available information, vehicle condition and provider inspection. A diagnosis may be provisional and further faults may become apparent during repair.',
-      'Nothing in this Policy excludes or limits liability for fraud, wilful misconduct, death or personal injury caused by negligence, or any other liability that cannot lawfully be excluded or limited.',
-    ],
-  },
-  {
-    title: '20. Changes to this Policy',
-    paragraphs: [
-      'RYDEX may update this Policy to reflect changes in the Platform, services, law or operating practices. The revised version will be published with an updated effective date. Notice and acceptance will be provided where required by law or when a change materially affects users.',
-    ],
-  },
-  {
-    title: '21. Governing Law and Applicable Requirements',
-    paragraphs: [
-      'This Policy is intended for services operating in Nigeria and should be interpreted according to the laws of the Federal Republic of Nigeria, subject to mandatory law applicable to the user or transaction.',
-      'RYDEX must operate in compliance with applicable consumer-protection, data-protection, road-safety, transport, tax, payment-services and other regulatory requirements.',
-    ],
-  },
-  {
-    title: '22. Contact Information',
-    bullets: [
-      'Registered company: Compellers Mobile Service Limited',
-      'Business address: 17b Foresquare Avenue Orisunbare, Lagos',
-      'Email: infor@compellersdigitals.com',
-      'Telephone: 234 7061994082',
-      'Website: http://rydex.compellersdigitals.com/',
+      'App Name: CARIM',
+      'Company: Compellers Mobile Service Limited (Compellers Digitals)',
+      'Address: 17b Foresquare Avenue, Orisunbare, Lagos, Nigeria',
+      'Email: info@compellersdigitals.com',
+      'Telephone: +234 706 199 4082',
     ],
   },
 ];
 
 export default function PrivacyPolicy() {
   useEffect(() => {
-    document.title = 'RYDEX User Policy';
+    document.title = 'Privacy Policy — CARIM';
     return () => {
-      document.title = 'RYDEX Admin Portal';
+      document.title = 'CARIM — Roadside Assistance & Operations Portal';
     };
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#11224E] text-white">
-      <header className="sticky top-0 z-40 border-b border-white/10 bg-[#11224E]/95 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6">
-          <Link to="/" className="flex items-center gap-2" aria-label="Return to RYDEX home">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500">
-              <span className="text-sm font-black text-[#11224E]">RX</span>
-            </div>
-            <span className="text-xl font-black tracking-tight text-white">RYDEX</span>
+    <div className="min-h-screen bg-[#F8FAFC] text-[#0F1A44] font-sans antialiased">
+      {/* ── CLEAN LIGHT HEADER ── */}
+      <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6">
+          <Link to="/" aria-label="Return to CARIM home">
+            <CarimLogo variant="light" showTagline size="sm" />
           </Link>
-          <Link to="/" className="inline-flex items-center gap-2 text-sm font-semibold text-white/70 transition-colors hover:text-white">
-            <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">Back to home</span>
-          </Link>
+
+          <nav className="flex items-center gap-5">
+            <Link to="/terms" className="text-[13px] font-semibold text-slate-500 transition-colors hover:text-[#0F1A44]">
+              Terms of Service
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#0F1A44] px-4 py-2 text-[13px] font-semibold text-white transition-colors hover:bg-[#1C3575]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Back to home</span>
+            </Link>
+          </nav>
         </div>
       </header>
 
-      <section className="border-b border-amber-500/20 bg-[#11224E] text-white">
-        <div className="mx-auto max-w-5xl px-6 py-16 md:py-20">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-amber-300">
-            <ShieldCheck className="h-4 w-4" />
-            Official Policy
+      {/* ── HERO HEADER ── */}
+      <section className="border-b border-slate-200/80 bg-white">
+        <div className="mx-auto max-w-6xl px-5 sm:px-6 py-12 sm:py-16">
+          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-slate-200/80 bg-[#F8FAFC] px-3 py-1">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#F59E0B]" />
+            <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500">Legal &amp; Privacy</span>
           </div>
-          <h1 className="max-w-3xl text-4xl font-black tracking-tight md:text-6xl">User Policy</h1>
-          <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/80">
-            A practical policy framework for customers, mechanics, towing operators and other service providers using RYDEX.
+          <h1 className="max-w-3xl text-3xl sm:text-5xl font-extrabold tracking-tight text-[#0F1A44]">
+            CARIM Privacy Policy
+          </h1>
+          <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600">
+            How CARIM (operated by Compellers Mobile Service Limited) collects, uses, protects, and deletes your personal data.
           </p>
-          <div className="mt-10 grid gap-px overflow-hidden rounded-xl border border-white/10 bg-white/10 sm:grid-cols-3">
-            <div className="bg-[#11224E] px-5 py-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-white/70">Effective date</p>
-              <p className="mt-1 text-sm font-semibold">20:12:26</p>
+
+          <div className="mt-8 grid gap-4 sm:grid-cols-3">
+            <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] px-5 py-4">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Effective date</p>
+              <p className="mt-1 text-sm font-bold text-[#0F1A44]">
+                <time dateTime="2026-12-29">December 29, 2026</time>
+              </p>
             </div>
-            <div className="bg-[#11224E] px-5 py-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-white/70">Jurisdiction</p>
-              <p className="mt-1 text-sm font-semibold">Nigeria / Africa</p>
+            <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] px-5 py-4">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Operator</p>
+              <p className="mt-1 text-sm font-bold text-[#0F1A44]">Compellers Mobile Service Limited</p>
             </div>
-            <div className="bg-[#11224E] px-5 py-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-white/70">Status</p>
-              <p className="mt-1 text-sm font-semibold">Illustrative policy template</p>
+            <div className="rounded-2xl border border-slate-200/80 bg-[#F8FAFC] px-5 py-4">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Privacy Contact</p>
+              <a href="mailto:info@compellersdigitals.com" className="mt-1 block text-sm font-bold text-[#0F1A44] hover:underline">
+                info@compellersdigitals.com
+              </a>
             </div>
           </div>
         </div>
       </section>
 
-      <div className="mx-auto grid max-w-7xl gap-10 px-6 py-12 md:grid-cols-[240px_minmax(0,1fr)] md:py-16">
+      {/* ── CONTENT ── */}
+      <main className="mx-auto grid max-w-6xl gap-8 px-5 sm:px-6 py-12 md:grid-cols-[240px_minmax(0,1fr)] md:py-16">
         <aside className="hidden md:block">
-          <div className="sticky top-24 rounded-xl border border-white/15 bg-[#172B5A] p-4 shadow-lg">
-            <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-white/70">
-              <FileText className="h-4 w-4" />
-              Sections
+          <div className="sticky top-24 rounded-2xl border border-slate-200/80 bg-white p-4 shadow-sm">
+            <p className="mb-3 flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <FileText className="h-3.5 w-3.5" />
+              Contents
             </p>
-            <nav className="max-h-[calc(100vh-150px)] space-y-1 overflow-y-auto pr-1">
+            <nav aria-label="Privacy policy sections" className="max-h-[calc(100vh-160px)] space-y-1 overflow-y-auto pr-1">
               {sections.map((section) => (
                 <a
-                  key={section.title}
-                  href={`#${section.title.split('.')[0]}`}
-                  className="block rounded-md border-l-2 border-transparent px-2 py-2 text-xs leading-5 text-white/80 transition-colors hover:border-amber-500 hover:bg-white/10 hover:text-white"
+                  key={section.id}
+                  href={`#section-${section.id}`}
+                  className="block rounded-lg px-2.5 py-2 text-xs font-medium leading-5 text-slate-600 transition-colors hover:bg-[#F8FAFC] hover:text-[#0F1A44]"
                 >
                   {section.title}
                 </a>
@@ -304,48 +227,54 @@ export default function PrivacyPolicy() {
           </div>
         </aside>
 
-        <article className="min-w-0">
-          <div className="mb-6 rounded-xl border border-amber-400/30 bg-amber-500/10 px-5 py-4 text-sm leading-6 text-white shadow-sm">
-            <strong className="text-amber-300">Policy notice:</strong> This document is an illustrative policy template, not a final legal instrument. Confirm the services, payment arrangements, insurance position, data practices and applicable legal obligations before publishing or asking users to accept it.
-          </div>
-
-          <div className="space-y-5">
-            {sections.map((section) => (
-              <section
-                key={section.title}
-                id={section.title.split('.')[0]}
-                className="scroll-mt-24 rounded-xl border border-white/15 bg-[#172B5A] px-5 py-6 shadow-lg md:px-8 md:py-8"
-              >
-                <h2 className="mb-5 border-b border-white/10 pb-4 text-xl font-black text-white md:text-2xl">{section.title}</h2>
-                {section.paragraphs?.map((paragraph) => (
-                  <p key={paragraph} className="mb-4 text-[15px] leading-7 text-white/85 last:mb-0">
-                    {paragraph}
-                  </p>
-                ))}
-                {section.bullets && (
-                  <ul className="space-y-3">
-                    {section.bullets.map((bullet) => (
-                      <li key={bullet} className="flex gap-3 text-[15px] leading-7 text-white/85">
-                        <span className="mt-[11px] h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500" />
-                        <span>{bullet}</span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
-            ))}
-          </div>
+        <article className="min-w-0 space-y-5">
+          {sections.map((section) => (
+            <section
+              key={section.id}
+              id={`section-${section.id}`}
+              className="scroll-mt-24 rounded-2xl border border-slate-200/80 bg-white px-6 py-6 shadow-sm sm:px-8 sm:py-8"
+            >
+              <h2 className="mb-4 border-b border-slate-100 pb-3 text-lg sm:text-xl font-extrabold text-[#0F1A44]">
+                {section.title}
+              </h2>
+              {section.paragraphs?.map((paragraph) => (
+                <p key={paragraph} className="mb-3 text-[15px] leading-relaxed text-slate-600 last:mb-0">
+                  {paragraph}
+                </p>
+              ))}
+              {section.bullets && (
+                <ul className="mt-3 space-y-2.5">
+                  {section.bullets.map((bullet) => (
+                    <li key={bullet} className="flex gap-3 text-[15px] leading-relaxed text-slate-600">
+                      <span className="mt-[9px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#0F1A44]" />
+                      <span>{bullet}</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ))}
         </article>
-      </div>
+      </main>
 
-      <footer className="border-t border-white/10 bg-[#0D1A3A]">
-        <div className="mx-auto flex max-w-7xl flex-col items-start justify-between gap-3 px-6 py-8 text-sm text-white/60 sm:flex-row sm:items-center">
-          <p>© 2026 RYDEX. A subsidiary of Compellers Mobile Services Limited.</p>
-          <a href="mailto:infor@compellersdigitals.com" className="font-semibold text-amber-400 hover:text-amber-300">
-            infor@compellersdigitals.com
-          </a>
+      {/* ── UNIFIED FOOTER ── */}
+      <footer className="bg-[#0F1A44] border-t border-white/10">
+        <div className="max-w-6xl mx-auto px-5 sm:px-6 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-white/60">
+          <div className="flex items-center gap-2.5">
+            <div className="w-6 h-6 rounded-md bg-white/10 flex items-center justify-center">
+              <span className="text-white font-extrabold text-[10px]">CR</span>
+            </div>
+            <span>© 2026 CARIM · Compellers Mobile Service Limited.</span>
+          </div>
+          <div className="flex items-center gap-6">
+            <Link to="/privacy-policy" className="text-white font-semibold">Privacy Policy</Link>
+            <Link to="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
+            <a href="mailto:info@compellersdigitals.com" className="hover:text-white transition-colors">
+              info@compellersdigitals.com
+            </a>
+          </div>
         </div>
       </footer>
-    </main>
+    </div>
   );
 }

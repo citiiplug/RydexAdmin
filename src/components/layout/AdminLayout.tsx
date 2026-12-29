@@ -24,10 +24,10 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     return (
       <div className="min-h-screen flex items-center justify-center" style={{ background: 'hsl(var(--sidebar-background))' }}>
         <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-xl flex items-center justify-center animate-pulse" style={{ background: 'hsl(var(--primary))' }}>
-            <span className="text-white font-black text-xl">R</span>
+          <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center animate-pulse">
+            <span className="text-white font-extrabold text-base">CR</span>
           </div>
-          <div className="text-sm font-medium" style={{ color: 'hsl(var(--sidebar-foreground))' }}>Loading RYDEX Admin...</div>
+          <div className="text-sm font-medium text-white/80">Loading CARIM Admin...</div>
         </div>
       </div>
     );

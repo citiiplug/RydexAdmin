@@ -73,7 +73,7 @@ export default function ResetPassword() {
           <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'hsl(var(--primary))' }}>
             <span className="text-white font-black text-lg">R</span>
           </div>
-          <span className="font-black text-foreground text-2xl tracking-wider">RYDEX</span>
+          <span className="font-black text-foreground text-2xl tracking-wider">CARIM</span>
         </div>
 
         <div className="rounded-2xl border border-border bg-card p-8 text-card-foreground shadow-xl">

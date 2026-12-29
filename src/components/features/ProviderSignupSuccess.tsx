@@ -11,9 +11,9 @@ export default function ProviderSignupSuccess({ account }: ProviderSignupSuccess
         <h4 className="break-words text-lg font-semibold">{account.business_name}</h4>
         <p className="mt-2 flex items-center gap-2 text-base"><MapPin className="h-4 w-4 shrink-0" />{account.local_government_area} LGA</p>
         <p className="mt-4 text-base font-semibold">Provider approval: pending</p>
-        <p className="mt-2 text-base leading-relaxed text-muted-foreground">Sign in on the RYDEX app with your email and new password to complete your provider profile and submit verification documents. Customer jobs require provider approval.</p>
+        <p className="mt-2 text-base leading-relaxed text-muted-foreground">Sign in on the CARIM app with your email and new password to complete your provider profile and submit verification documents. Customer jobs require provider approval.</p>
       </div>
-      <a href="#download" className="signup-primary w-full">Get the RYDEX app<ArrowRight className="h-4 w-4" /></a>
+      <a href="#download" className="signup-primary w-full">Get the CARIM app<ArrowRight className="h-4 w-4" /></a>
     </div>
   );
 }

@@ -16,6 +16,15 @@ interface AuthState {
   isLoading: boolean;
 }
 
+let cachedAuthState: AuthState = { user: null, isLoading: true };
+let authInitialized = false;
+const listeners = new Set<(next: AuthState) => void>();
+
+function setSharedAuthState(next: AuthState) {
+  cachedAuthState = next;
+  listeners.forEach((listener) => listener(next));
+}
+
 async function fetchAdminRecord(userId: string): Promise<AdminUserRecord | null> {
   const { data, error } = await supabase
     .from('admin_users')
@@ -28,7 +37,6 @@ async function fetchAdminRecord(userId: string): Promise<AdminUserRecord | null>
 }
 
 async function recordLoginActivity(adminId: string, adminName: string, adminRole: string) {
-  // Get approximate IP from a public API (best-effort, non-blocking)
   let ip = '';
   try {
     const res = await fetch('https://api.ipify.org?format=json', { signal: AbortSignal.timeout(3000) });
@@ -45,84 +53,84 @@ async function recordLoginActivity(adminId: string, adminName: string, adminRole
     action: 'ADMIN_LOGIN',
     entity: 'admin_users',
     entity_id: adminId,
-    details: `Successful sign-in to RYDEX Admin Portal`,
+    details: 'Successful sign-in to CARIM Admin Portal',
     ip_address: ip,
     outcome: 'success',
   });
 }
 
-export function useAuth() {
-  const [state, setState] = useState<AuthState>({ user: null, isLoading: true });
+function initAuthStore() {
+  if (authInitialized) return;
+  authInitialized = true;
 
-  useEffect(() => {
-    let mounted = true;
-
-    supabase.auth.getSession().then(async ({ data: { session } }) => {
-      if (!mounted) return;
-      if (session?.user) {
-        const adminRecord = await fetchAdminRecord(session.user.id);
-        if (mounted) {
-          setState({
-            user: adminRecord
-              ? {
-                  id: adminRecord.id,
-                  name: adminRecord.name,
-                  email: adminRecord.email,
-                  role: adminRecord.role,
-                  is_active: adminRecord.is_active,
-                  avatar: session.user.user_metadata?.avatar_url,
-                }
-              : null,
-            isLoading: false,
-          });
-        }
-      } else {
-        if (mounted) setState({ user: null, isLoading: false });
-      }
-    });
-
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      if (!mounted) return;
-
-      if (event === 'SIGNED_IN' && session?.user) {
-        const adminRecord = await fetchAdminRecord(session.user.id);
-        if (mounted) {
-          setState({
-            user: adminRecord
-              ? {
-                  id: adminRecord.id,
-                  name: adminRecord.name,
-                  email: adminRecord.email,
-                  role: adminRecord.role,
-                  is_active: adminRecord.is_active,
-                  avatar: session.user.user_metadata?.avatar_url,
-                }
-              : null,
-            isLoading: false,
-          });
-        }
-      } else if (event === 'SIGNED_OUT') {
-        if (mounted) setState({ user: null, isLoading: false });
-      } else if (event === 'TOKEN_REFRESHED' && session?.user) {
-        const adminRecord = await fetchAdminRecord(session.user.id);
-        if (mounted && adminRecord) {
-          setState((prev) => ({
-            ...prev,
-            user: {
+  supabase.auth.getSession().then(async ({ data: { session } }) => {
+    if (session?.user) {
+      const adminRecord = await fetchAdminRecord(session.user.id);
+      setSharedAuthState({
+        user: adminRecord
+          ? {
               id: adminRecord.id,
               name: adminRecord.name,
               email: adminRecord.email,
               role: adminRecord.role,
               is_active: adminRecord.is_active,
-            },
-          }));
-        }
-      }
-    });
+              avatar: session.user.user_metadata?.avatar_url,
+            }
+          : null,
+        isLoading: false,
+      });
+    } else {
+      setSharedAuthState({ user: null, isLoading: false });
+    }
+  });
 
+  supabase.auth.onAuthStateChange(async (event, session) => {
+    if (event === 'SIGNED_IN' && session?.user) {
+      const adminRecord = await fetchAdminRecord(session.user.id);
+      setSharedAuthState({
+        user: adminRecord
+          ? {
+              id: adminRecord.id,
+              name: adminRecord.name,
+              email: adminRecord.email,
+              role: adminRecord.role,
+              is_active: adminRecord.is_active,
+              avatar: session.user.user_metadata?.avatar_url,
+            }
+          : null,
+        isLoading: false,
+      });
+    } else if (event === 'SIGNED_OUT') {
+      setSharedAuthState({ user: null, isLoading: false });
+    } else if (event === 'TOKEN_REFRESHED' && session?.user) {
+      const adminRecord = await fetchAdminRecord(session.user.id);
+      if (adminRecord) {
+        setSharedAuthState({
+          user: {
+            id: adminRecord.id,
+            name: adminRecord.name,
+            email: adminRecord.email,
+            role: adminRecord.role,
+            is_active: adminRecord.is_active,
+          },
+          isLoading: false,
+        });
+      }
+    }
+  });
+}
+
+export function useAuth() {
+  const [state, setState] = useState<AuthState>(() => cachedAuthState);
+
+  useEffect(() => {
+    listeners.add(setState);
+    initAuthStore();
+    if (cachedAuthState !== state) {
+      setState(cachedAuthState);
+    }
     return () => {
-      mounted = false;
-      subscription.unsubscribe();
+      listeners.delete(setState);
     };
   }, []);
 
@@ -137,7 +145,18 @@ export function useAuth() {
       return { success: false, error: 'Access denied. This account is not authorised to access the admin portal.' };
     }
 
-    // Update last_login + record audit log (non-blocking)
+    setSharedAuthState({
+      user: {
+        id: adminRecord.id,
+        name: adminRecord.name,
+        email: adminRecord.email,
+        role: adminRecord.role,
+        is_active: adminRecord.is_active,
+        avatar: data.user.user_metadata?.avatar_url,
+      },
+      isLoading: false,
+    });
+
     Promise.all([
       supabase.from('admin_users').update({ last_login: new Date().toISOString() }).eq('id', data.user.id),
       recordLoginActivity(adminRecord.id, adminRecord.name, adminRecord.role),
@@ -147,7 +166,7 @@ export function useAuth() {
   }, []);
 
   const logout = useCallback(async () => {
-    const currentUser = state.user;
+    const currentUser = cachedAuthState.user;
     if (currentUser) {
       void supabase.from('audit_logs').insert({
         admin_id: currentUser.id,
@@ -156,7 +175,7 @@ export function useAuth() {
         action: 'ADMIN_LOGOUT',
         entity: 'admin_users',
         entity_id: currentUser.id,
-        details: 'Admin signed out of RYDEX Admin Portal',
+        details: 'Admin signed out of CARIM Admin Portal',
         outcome: 'success',
       }).then(({ error }) => {
         if (error) console.warn('Could not record admin logout:', error.message);
@@ -165,9 +184,9 @@ export function useAuth() {
       });
     }
     const { error } = await supabase.auth.signOut({ scope: 'local' });
-    setState({ user: null, isLoading: false });
+    setSharedAuthState({ user: null, isLoading: false });
     if (error) throw error;
-  }, [state.user]);
+  }, []);
 
   const hasPermission = useCallback(
     (action: string): boolean => {

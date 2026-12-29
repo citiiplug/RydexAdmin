@@ -15,7 +15,7 @@ export default function ProviderRegistrationSection() {
         <div className="lg:sticky lg:top-24">
           <p className="signup-kicker mb-4 text-sm font-semibold uppercase tracking-widest">Join the provider network</p>
           <h2 className="text-4xl font-bold leading-tight text-foreground sm:text-5xl">Your next job starts<br />with your expertise.</h2>
-          <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">Create a RYDEX provider account for your business. Register your local government area so our team knows where you are based.</p>
+          <p className="mt-6 max-w-lg text-lg leading-relaxed text-muted-foreground">Create a CARIM provider account for your business. Register your local government area so our team knows where you are based.</p>
           <ol className="mt-8 space-y-4" aria-label="Provider registration steps">
             {['Register your business details', 'Verify email & set your password', 'Complete verification in the app'].map((label, index) => <li key={label} className="flex items-center gap-4 text-base"><span className={index + 1 === currentStep ? 'signup-step signup-step-active' : 'signup-step'}>{String(index + 1).padStart(2, '0')}</span><span className={index + 1 === currentStep ? 'font-semibold text-foreground' : 'text-muted-foreground'}>{label}</span></li>)}
           </ol>

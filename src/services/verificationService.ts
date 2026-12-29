@@ -56,6 +56,15 @@ export interface VerificationQueueResult {
 
 export type VerificationDecision = 'start_review' | 'approve' | 'reject' | 'request_update';
 
+function formatExperienceYears(raw: unknown, fallback = '3–5 years'): string {
+  if (raw === null || raw === undefined || raw === '') return fallback;
+  const str = String(raw).trim();
+  if (str === '12') return '1–2 years';
+  if (str === '35') return '3–5 years';
+  if (str === '610') return '6–10 years';
+  return `${str} years`;
+}
+
 const MOCK_QUEUE_FALLBACK: VerificationQueueItem[] = [
   {
     id: 'prov-new-001',
@@ -152,7 +161,18 @@ export async function getVerificationQueue(params?: {
 
     if (!edgeErr && edgeData && Array.isArray(edgeData.data)) {
       const providersList: VerificationQueueItem[] = edgeData.data.map((p: any) => {
-        const docs = Array.isArray(p.verification_documents) ? p.verification_documents : [];
+        const rawDocs = Array.isArray(p.verification_documents) ? p.verification_documents : [];
+        const docs = [...rawDocs];
+        if (p.id_document_url && !docs.some((d: any) => ['id_card', 'id_document', 'drivers_license', 'id', 'passport', 'nin', 'govt_id', 'government_id', 'national_id'].includes(d.doc_type?.toLowerCase()))) {
+          docs.push({
+            id: `${p.id}-id-front`,
+            provider_id: p.id,
+            doc_type: 'id_card',
+            storage_path: p.id_document_url,
+            status: p.id_verified ? 'approved' : 'pending',
+            created_at: p.created_at || new Date().toISOString(),
+          });
+        }
         const specialties = Array.isArray(p.specialty)
           ? p.specialty
           : (p.specialty ? [p.specialty] : ['Automotive Specialist']);
@@ -168,7 +188,7 @@ export async function getVerificationQueue(params?: {
           email: p.applicant_email || '',
           location: serviceAreas,
           specialties,
-          experience: p.experience_years ? `${p.experience_years} years` : '3+ years',
+          experience: formatExperienceYears(p.experience_years, '3–5 years'),
           submittedAt: p.created_at ? p.created_at.split('T')[0] : '2026-10-01',
           verificationStatus: (p.verification_status || 'pending') as VerificationStatus,
           verificationNotes: p.verification_notes || null,
@@ -225,7 +245,7 @@ export async function getVerificationQueue(params?: {
           email: '',
           location: Array.isArray(p.service_areas) && p.service_areas.length ? p.service_areas.join(', ') : 'Lagos',
           specialties: Array.isArray(p.specialty) ? p.specialty : ['Mechanic'],
-          experience: p.experience_years ? `${p.experience_years} years` : '4 years',
+          experience: formatExperienceYears(p.experience_years, '4 years'),
           submittedAt: p.created_at ? p.created_at.split('T')[0] : '2026-10-01',
           verificationStatus: (p.verification_status || 'pending') as VerificationStatus,
           verificationNotes: p.verification_notes || null,

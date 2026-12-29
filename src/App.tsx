@@ -29,6 +29,8 @@ import AdminUsers from "./pages/admin/AdminUsers";
 import Settings from "./pages/settings/Settings";
 import ApiDocs from "./pages/docs/ApiDocs";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
+import DeleteAccount from "./pages/DeleteAccount";
 
 const queryClient = new QueryClient();
 
@@ -51,6 +53,9 @@ const App = () => (
           <Route path="/docs" element={<ApiDocs />} />
           <Route path="/api-docs" element={<ApiDocs />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
+          <Route path="/terms" element={<TermsOfService />} />
+          <Route path="/terms-of-service" element={<TermsOfService />} />
+          <Route path="/delete-account" element={<DeleteAccount />} />
 
           {/* Protected admin routes */}
           <Route path="/dashboard" element={<Protected element={<Dashboard />} />} />

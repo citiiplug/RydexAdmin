@@ -348,7 +348,7 @@ export default function VerificationQueue() {
                     // Match attached document
                     const attached = selectedProvider.documents.find((d) => {
                       const dt = d.doc_type?.toLowerCase();
-                      if (reqDoc.key === 'id') return ['id_card', 'drivers_license', 'id', 'passport'].includes(dt);
+                      if (reqDoc.key === 'id') return ['id_card', 'id_document', 'drivers_license', 'id', 'passport', 'nin', 'govt_id', 'government_id', 'national_id'].includes(dt);
                       if (reqDoc.key === 'cac') return ['business_reg', 'cac', 'certificate_of_incorporation'].includes(dt);
                       if (reqDoc.key === 'cert') return ['certification', 'certificate', 'trade_cert'].includes(dt);
                       if (reqDoc.key === 'bank') return ['proof_of_address', 'bank', 'bank_statement', 'utility_bill'].includes(dt);

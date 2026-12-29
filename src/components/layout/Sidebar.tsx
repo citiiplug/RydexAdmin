@@ -8,6 +8,8 @@ import {
   Headphones, BookOpen
 } from 'lucide-react';
 import { NAVIGATION } from '@/constants/navigation';
+import CarimLogo from '@/components/CarimLogo';
+import carimMark from '@/assets/carim-mark.png';
 import { cn } from '@/lib/utils';
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -35,21 +37,11 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
       style={{ background: 'hsl(var(--sidebar-background))' }}
     >
       {/* Logo */}
-      <div className="flex items-center h-16 px-4 border-b" style={{ borderColor: 'hsl(var(--sidebar-border))' }}>
-        {!collapsed && (
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'hsl(var(--primary))' }}>
-              <span className="text-white font-black text-sm">R</span>
-            </div>
-            <div>
-              <span className="font-black text-white text-lg tracking-wider">RYDEX</span>
-              <div className="text-[10px] font-medium tracking-widest uppercase" style={{ color: 'hsl(var(--primary))' }}>Admin Portal</div>
-            </div>
-          </div>
-        )}
+      <div className="flex items-center h-16 px-4 border-b border-white/10">
+        {!collapsed && <CarimLogo variant="dark" size="sm" />}
         {collapsed && (
-          <div className="w-8 h-8 rounded-lg flex items-center justify-center mx-auto" style={{ background: 'hsl(var(--primary))' }}>
-            <span className="text-white font-black text-sm">R</span>
+          <div className="w-8 h-8 rounded-lg bg-white/95 p-1 flex items-center justify-center mx-auto">
+            <img src={carimMark} alt="CARIM" className="w-6 h-6 object-contain" />
           </div>
         )}
       </div>
@@ -59,7 +51,7 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
         {NAVIGATION.map((group) => (
           <div key={group.group} className="mb-4">
             {!collapsed && (
-              <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-widest" style={{ color: 'hsl(220 10% 40%)' }}>
+              <div className="px-3 mb-1.5 text-[10px] font-bold uppercase tracking-widest text-white/40">
                 {group.group}
               </div>
             )}
@@ -84,14 +76,14 @@ export default function Sidebar({ collapsed, onToggle }: SidebarProps) {
                     <>
                       <span className="flex-1">{item.label}</span>
                       {item.badge && (
-                        <span className="ml-auto text-[10px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: 'hsl(var(--primary) / 0.2)', color: 'hsl(var(--primary))' }}>
+                        <span className="ml-auto text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/15 text-white">
                           {item.badge}
                         </span>
                       )}
                     </>
                   )}
                   {collapsed && item.badge && (
-                    <span className="absolute top-0 right-0 w-4 h-4 text-[9px] font-bold flex items-center justify-center rounded-full" style={{ background: 'hsl(var(--primary))', color: 'white' }}>
+                    <span className="absolute top-0 right-0 w-4 h-4 text-[9px] font-bold flex items-center justify-center rounded-full bg-[#F59E0B] text-[#0F1A44]">
                       {item.badge > 99 ? '99+' : item.badge}
                     </span>
                   )}

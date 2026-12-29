@@ -1,6 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
-
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -9,13 +6,13 @@
 @layer base {
   :root {
     --brand-orange: #F59E0B;
-    --brand-navy: #11224E;
+    --brand-navy: #0F1A44;
     --brand-white: #FFFFFF;
     --brand-orange-hsl: 37.74 92.13% 50.2%;
-    --brand-navy-hsl: 223.28 64.21% 18.63%;
+    --brand-navy-hsl: 228 64% 16%;
     --brand-white-hsl: 0 0% 100%;
 
-    --background: 0 0% 100%;
+    --background: 210 40% 98%;
     --foreground: var(--brand-navy-hsl);
 
     --card: var(--brand-white-hsl);
@@ -24,14 +21,14 @@
     --popover: var(--brand-white-hsl);
     --popover-foreground: var(--brand-navy-hsl);
 
-    --primary: var(--brand-orange-hsl);
-    --primary-foreground: var(--brand-navy-hsl);
+    --primary: var(--brand-navy-hsl);
+    --primary-foreground: var(--brand-white-hsl);
 
-    --secondary: 220 20% 95%;
+    --secondary: 214 32% 95%;
     --secondary-foreground: var(--brand-navy-hsl);
 
-    --muted: 220 20% 96%;
-    --muted-foreground: 220 18% 42%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 47%;
 
     --accent: var(--brand-orange-hsl);
     --accent-foreground: var(--brand-navy-hsl);
@@ -109,14 +106,14 @@
 
   body {
     @apply bg-background text-foreground font-sans;
-    font-family: 'Inter', sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 
   .dark body { color-scheme: dark; }
   :root:not(.dark) body { color-scheme: light; }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: 'Inter', sans-serif;
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 }
 
@@ -132,13 +129,13 @@
   }
 
   .sidebar-link.active {
-    background: hsl(var(--primary) / 0.15);
-    color: hsl(var(--primary));
-    border-left: 3px solid hsl(var(--primary));
+    background: rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+    border-left: 3px solid #F59E0B;
   }
 
   .kpi-card {
-    @apply bg-card text-card-foreground rounded-xl p-4 border border-border shadow-sm hover:shadow-md transition-shadow duration-200 min-h-[100px];
+    @apply bg-card text-card-foreground rounded-2xl p-5 border border-border/80 shadow-sm hover:shadow-md transition-all duration-200 min-h-[112px];
   }
 
   .status-badge {
@@ -206,7 +203,7 @@
   }
 
   .section-card {
-    @apply bg-card text-card-foreground rounded-xl border border-border shadow-sm;
+    @apply bg-card text-card-foreground rounded-2xl border border-border/80 shadow-sm overflow-hidden;
   }
 
   .section-card-header {

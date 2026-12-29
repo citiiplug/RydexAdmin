@@ -5,10 +5,10 @@ import { PROVIDER_TERMS_VERSION } from '@/lib/providerRegistrationValidation';
 const TERMS = [
   { title: 'Accurate registration information', text: 'Provide your own name, a business name you are authorised to use, an accessible email and phone number, and your actual local government area. You are responsible for keeping these details accurate.' },
   { title: 'Account security', text: 'Verify your email and choose a secure password. Keep your verification codes and password private. Do not create an account for someone else without their permission.' },
-  { title: 'Verification and approval', text: 'Account creation does not mean provider approval. RYDEX may request identity, business, professional and payout documents during app onboarding. Customer jobs remain subject to provider approval and platform requirements.' },
-  { title: 'Use of your registration details', text: 'RYDEX uses the details you submit to create and manage your provider account, review your registration and contact you about verification or account matters. Registration does not opt you into promotional messages.' },
+  { title: 'Verification and approval', text: 'Account creation does not mean provider approval. CARIM may request identity, business, professional and payout documents during app onboarding. Customer jobs remain subject to provider approval and platform requirements.' },
+  { title: 'Use of your registration details', text: 'CARIM uses the details you submit to create and manage your provider account, review your registration and contact you about verification or account matters. Registration does not opt you into promotional messages.' },
   { title: 'Service and earnings requirements', text: 'Registration does not guarantee jobs, earnings or a particular payout schedule. Additional service, safety, pricing and payment terms are presented during app onboarding before you start accepting work.' },
-  { title: 'Questions about registration', text: 'Contact support@rydex.ng if you need help correcting registration details or have questions about these registration terms.' },
+  { title: 'Questions about registration', text: 'Contact info@compellersdigitals.com if you need help correcting registration details or have questions about these registration terms.' },
 ];
 export default function ProviderTermsDialog() {
   return (

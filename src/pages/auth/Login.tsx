@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { Eye, EyeOff, Shield, AlertCircle, Loader2, CheckCircle, Mail, ArrowLeft } from 'lucide-react';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Eye, EyeOff, AlertCircle, Loader2, CheckCircle, Mail, ArrowLeft } from 'lucide-react';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/lib/supabase';
-import ThemeToggle from '@/components/ThemeToggle';
+import CarimLogo from '@/components/CarimLogo';
+import heroTopdownRoad from '@/assets/hero-topdown-road.jpg';
 import { toast } from 'sonner';
 
 type View = 'login' | 'forgot' | 'forgot-sent';
@@ -11,14 +12,12 @@ type View = 'login' | 'forgot' | 'forgot-sent';
 export default function Login() {
   const [view, setView] = useState<View>('login');
 
-  // Login form state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // Forgot password state
   const [forgotEmail, setForgotEmail] = useState('');
   const [isSendingReset, setIsSendingReset] = useState(false);
   const [resetError, setResetError] = useState('');
@@ -34,13 +33,16 @@ export default function Login() {
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email || !password) { setError('Please enter your email and password.'); return; }
+    if (!email || !password) {
+      setError('Please enter your email and password.');
+      return;
+    }
     setError('');
     setIsSubmitting(true);
     const result = await login(email, password);
     setIsSubmitting(false);
     if (result.success) {
-      toast.success('Welcome to RYDEX Admin Portal');
+      toast.success('Welcome to CARIM Portal');
       navigate(from, { replace: true });
     } else {
       setError(result.error ?? 'Sign in failed. Please try again.');
@@ -49,17 +51,20 @@ export default function Login() {
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!forgotEmail) { setResetError('Please enter your email address.'); return; }
+    if (!forgotEmail) {
+      setResetError('Please enter your email address.');
+      return;
+    }
     setResetError('');
     setIsSendingReset(true);
 
-    const { error } = await supabase.auth.resetPasswordForEmail(forgotEmail, {
+    const { error: resetErr } = await supabase.auth.resetPasswordForEmail(forgotEmail, {
       redirectTo: `${window.location.origin}/reset-password`,
     });
 
     setIsSendingReset(false);
-    if (error) {
-      setResetError(error.message);
+    if (resetErr) {
+      setResetError(resetErr.message);
     } else {
       setView('forgot-sent');
     }
@@ -68,246 +73,205 @@ export default function Login() {
   if (isLoading) return null;
 
   return (
-    <div className="min-h-screen flex bg-background text-foreground">
-
-      {/* ── Left Branding Panel ── */}
-      <div className="hidden lg:flex lg:w-1/2 flex-col justify-between p-12 relative overflow-hidden" style={{ background: 'hsl(var(--sidebar-background))' }}>
-        <div className="absolute inset-0 opacity-5">
-          <div className="absolute top-0 right-0 w-96 h-96 rounded-full" style={{ background: 'hsl(var(--primary))', transform: 'translate(30%, -30%)' }} />
-          <div className="absolute bottom-0 left-0 w-80 h-80 rounded-full" style={{ background: 'hsl(var(--primary))', transform: 'translate(-30%, 30%)' }} />
-        </div>
-        <div className="relative z-10 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl flex items-center justify-center" style={{ background: 'hsl(var(--primary))' }}>
-            <span className="text-white font-black text-lg">R</span>
-          </div>
-          <div>
-            <div className="font-black text-white text-2xl tracking-wider">RYDEX</div>
-            <div className="text-xs font-medium tracking-widest uppercase" style={{ color: 'hsl(var(--primary))' }}>Operations Portal</div>
-          </div>
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-white text-[#0F1A44] font-sans antialiased">
+      {/* ── Left 50%: Minimalist White Auth Column ── */}
+      <div className="lg:col-span-6 flex flex-col justify-between px-6 sm:px-12 py-8 sm:py-10 min-h-screen bg-white">
+        {/* Top Centered Brand */}
+        <div className="flex justify-center pt-2">
+          <Link to="/" aria-label="Return to CARIM home">
+            <CarimLogo variant="light" showTagline size="lg" />
+          </Link>
         </div>
 
-        <div className="relative z-10">
-          <h1 className="text-4xl font-bold text-white leading-tight mb-4">
-            Roadside assistance,<br />
-            <span style={{ color: 'hsl(var(--primary))' }}>reimagined.</span>
-          </h1>
-          <p className="text-lg" style={{ color: 'hsl(220 10% 60%)' }}>
-            Complete operational control over the RYDEX marketplace.
-          </p>
-          <div className="mt-10 grid grid-cols-2 gap-4">
-            {[
-              { label: 'Active Requests', value: '234', icon: '🔴' },
-              { label: 'Online Providers', value: '892', icon: '🟢' },
-              { label: 'Revenue Today', value: '₦2.84M', icon: '💰' },
-              { label: 'Completed Jobs', value: '412', icon: '✅' },
-            ].map((stat) => (
-              <div key={stat.label} className="rounded-xl p-4" style={{ background: 'hsl(224 48% 23%)' }}>
-                <div className="text-xl mb-1">{stat.icon}</div>
-                <div className="text-xl font-bold text-white">{stat.value}</div>
-                <div className="text-xs" style={{ color: 'hsl(220 10% 55%)' }}>{stat.label}</div>
+        {/* Center Form */}
+        <div className="w-full max-w-[360px] mx-auto my-auto py-10">
+          {view === 'login' && (
+            <>
+              <div className="text-center mb-8">
+                <h1 className="text-3xl sm:text-[2.25rem] font-extrabold text-[#0F1A44] tracking-tight mb-2">
+                  Welcome back!
+                </h1>
+                <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
+                  Your operations, your team, your flow — all in one place.
+                </p>
               </div>
-            ))}
-          </div>
+
+              {error && (
+                <div className="flex items-center gap-2 p-3 rounded-xl mb-4 bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleLogin} className="space-y-3.5">
+                <div>
+                  <label className="sr-only" htmlFor="login-email">Email Address</label>
+                  <input
+                    id="login-email"
+                    type="email"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="Enter your email"
+                    autoComplete="email"
+                    className="w-full px-4 py-3 text-sm rounded-xl bg-white text-[#0F1A44] placeholder:text-slate-400 border border-slate-200 focus:border-[#0F1A44] focus:outline-none transition-colors"
+                  />
+                </div>
+
+                <div>
+                  <div className="relative">
+                    <label className="sr-only" htmlFor="login-password">Password</label>
+                    <input
+                      id="login-password"
+                      type={showPassword ? 'text' : 'password'}
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your password"
+                      autoComplete="current-password"
+                      className="w-full px-4 py-3 pr-10 text-sm rounded-xl bg-white text-[#0F1A44] placeholder:text-slate-400 border border-slate-200 focus:border-[#0F1A44] focus:outline-none transition-colors"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-[#0F1A44]"
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                  <div className="flex justify-end mt-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotEmail(email);
+                        setView('forgot');
+                        setResetError('');
+                      }}
+                      className="text-xs font-medium text-slate-500 hover:text-[#0F1A44] transition-colors"
+                    >
+                      Forgot password?
+                    </button>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="w-full py-3.5 rounded-full bg-[#0F1A44] hover:bg-[#1C3575] text-white font-semibold text-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-2 shadow-[0_10px_25px_-5px_rgba(15,26,68,0.25)]"
+                >
+                  {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>Sign in with email</span>
+                </button>
+              </form>
+
+              <p className="text-center text-xs text-slate-500 mt-6">
+                Want to join as a provider?{' '}
+                <Link to="/#provider-register" className="font-semibold text-[#0F1A44] underline underline-offset-2">
+                  Register here
+                </Link>
+              </p>
+            </>
+          )}
+
+          {view === 'forgot' && (
+            <>
+              <button
+                type="button"
+                onClick={() => setView('login')}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#0F1A44] mb-6"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Back to sign in
+              </button>
+
+              <div className="mb-6">
+                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#0F1A44] tracking-tight mb-2">
+                  Reset password
+                </h1>
+                <p className="text-sm text-slate-500">
+                  Enter your email and we’ll send you a reset link.
+                </p>
+              </div>
+
+              {resetError && (
+                <div className="flex items-center gap-2 p-3 rounded-xl mb-4 bg-red-50 border border-red-200 text-red-700 text-xs font-medium">
+                  <AlertCircle className="w-4 h-4 flex-shrink-0" />
+                  <span>{resetError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleForgotPassword} className="space-y-4">
+                <input
+                  type="email"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  placeholder="Enter your email"
+                  autoComplete="email"
+                  className="w-full px-4 py-3 text-sm rounded-xl bg-white text-[#0F1A44] placeholder:text-slate-400 border border-slate-200 focus:border-[#0F1A44] focus:outline-none transition-colors"
+                />
+                <button
+                  type="submit"
+                  disabled={isSendingReset}
+                  className="w-full py-3.5 rounded-full bg-[#0F1A44] hover:bg-[#1C3575] text-white font-semibold text-sm transition-colors disabled:opacity-60 flex items-center justify-center gap-2"
+                >
+                  {isSendingReset && <Loader2 className="w-4 h-4 animate-spin" />}
+                  <span>Send reset link</span>
+                </button>
+              </form>
+            </>
+          )}
+
+          {view === 'forgot-sent' && (
+            <div className="text-center">
+              <div className="w-12 h-12 rounded-full bg-[#F8FAFC] border border-slate-200 flex items-center justify-center mx-auto mb-4">
+                <CheckCircle className="w-6 h-6 text-[#0F1A44]" />
+              </div>
+              <h1 className="text-2xl font-extrabold text-[#0F1A44] tracking-tight mb-2">Check your email</h1>
+              <p className="text-sm text-slate-500 mb-6">
+                We sent a password reset link to <strong className="text-[#0F1A44]">{forgotEmail}</strong>.
+              </p>
+              <button
+                type="button"
+                onClick={() => setView('login')}
+                className="inline-flex items-center gap-2 rounded-full bg-[#0F1A44] px-6 py-3 text-sm font-semibold text-white hover:bg-[#1C3575] transition-colors"
+              >
+                <Mail className="w-4 h-4" />
+                Back to sign in
+              </button>
+            </div>
+          )}
         </div>
 
-        <div className="relative z-10 flex items-center gap-2">
-          <Shield className="w-4 h-4" style={{ color: 'hsl(var(--primary))' }} />
-          <span className="text-sm" style={{ color: 'hsl(220 10% 50%)' }}>Secured with enterprise-grade authentication</span>
+        {/* Bottom Legal Links */}
+        <div className="flex items-center justify-center gap-5 text-xs text-slate-400 font-medium">
+          <a href="mailto:info@compellersdigitals.com" className="hover:text-[#0F1A44] transition-colors">
+            Help
+          </a>
+          <span>·</span>
+          <Link to="/terms" className="hover:text-[#0F1A44] transition-colors">
+            Terms
+          </Link>
+          <span>·</span>
+          <Link to="/privacy-policy" className="hover:text-[#0F1A44] transition-colors">
+            Privacy
+          </Link>
         </div>
       </div>
 
-      {/* ── Right Form Panel ── */}
-      <div className="relative w-full lg:w-1/2 flex items-center justify-center p-8">
-        <ThemeToggle className="absolute right-6 top-6 border-border bg-background text-foreground hover:bg-muted" />
-        <div className="w-full max-w-md">
-          {/* Mobile logo */}
-          <div className="flex items-center gap-2 mb-8 lg:hidden">
-            <div className="w-8 h-8 rounded-lg flex items-center justify-center" style={{ background: 'hsl(var(--primary))' }}>
-              <span className="text-white font-black text-sm">R</span>
-            </div>
-            <span className="font-black text-foreground text-xl">RYDEX</span>
-          </div>
-
-          <div className="rounded-2xl border border-border bg-card p-8 text-card-foreground shadow-xl">
-
-            {/* ── VIEW: LOGIN ── */}
-            {view === 'login' && (
-              <>
-                <div className="mb-6">
-                  <h2 className="text-2xl font-bold text-foreground">Welcome back</h2>
-                  <p className="text-sm mt-1 text-muted-foreground">Sign in to your admin account</p>
-                </div>
-
-                {error && (
-                  <div className="flex items-center gap-2 p-3 rounded-lg mb-4" style={{ background: 'hsl(0 84% 60% / 0.1)', border: '1px solid hsl(0 84% 60% / 0.3)' }}>
-                    <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
-                    <p className="text-sm text-destructive">{error}</p>
-                  </div>
-                )}
-
-                <form onSubmit={handleLogin} className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-1.5">Email Address</label>
-                    <input
-                      type="email"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      placeholder="admin@rydex.ng"
-                      className="w-full px-3 py-3 text-sm rounded-lg bg-background text-foreground placeholder:text-muted-foreground border border-input focus:outline-none transition-colors"
-                      onFocus={(e) => (e.target.style.borderColor = 'hsl(var(--primary))')}
-                      onBlur={(e) => (e.target.style.borderColor = 'hsl(var(--input))')}
-                      autoComplete="email"
-                    />
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-sm font-medium text-foreground">Password</label>
-                      <button
-                        type="button"
-                        onClick={() => { setForgotEmail(email); setView('forgot'); setResetError(''); }}
-                        className="text-xs hover:underline transition-colors"
-                        style={{ color: 'hsl(var(--primary))' }}
-                      >
-                        Forgot password?
-                      </button>
-                    </div>
-                    <div className="relative">
-                      <input
-                        type={showPassword ? 'text' : 'password'}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        placeholder="Enter your password"
-                        className="w-full px-3 py-3 pr-10 text-sm rounded-lg bg-background text-foreground placeholder:text-muted-foreground border border-input focus:outline-none transition-colors"
-                        onFocus={(e) => (e.target.style.borderColor = 'hsl(var(--primary))')}
-                        onBlur={(e) => (e.target.style.borderColor = 'hsl(var(--input))')}
-                        autoComplete="current-password"
-                      />
-                      <button type="button" onClick={() => setShowPassword(!showPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2"
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground">
-                        {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                      </button>
-                    </div>
-                  </div>
-
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="w-full py-3 rounded-lg font-semibold text-sm text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2 mt-2"
-                    style={{ background: 'hsl(var(--primary))' }}
-                  >
-                    {isSubmitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                    {isSubmitting ? 'Signing in…' : 'Sign In'}
-                  </button>
-                </form>
-
-                <div className="relative my-5">
-                  <div className="absolute inset-0 flex items-center">
-                    <div className="w-full border-t border-border" />
-                  </div>
-                  <div className="relative flex justify-center">
-                    <span className="px-3 text-xs bg-card text-muted-foreground">or</span>
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => { setEmail('admin@rydex.ng'); setPassword('Admin@2026'); setError(''); }}
-                  className="w-full py-3 rounded-lg border border-border bg-secondary text-secondary-foreground font-semibold text-sm transition-all hover:opacity-80 flex items-center justify-center gap-2"
-                >
-                  <span className="text-base">🚀</span> Demo Login
-                </button>
-              </>
-            )}
-
-            {/* ── VIEW: FORGOT PASSWORD ── */}
-            {view === 'forgot' && (
-              <>
-                <button
-                  onClick={() => { setView('login'); setResetError(''); }}
-                  className="flex items-center gap-1.5 text-sm mb-5 text-muted-foreground transition-colors hover:text-foreground"
-                >
-                  <ArrowLeft className="w-4 h-4" /> Back to sign in
-                </button>
-
-                <div className="flex items-center gap-3 mb-6">
-                  <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-                    style={{ background: 'hsl(var(--primary) / 0.15)' }}>
-                    <Mail className="w-5 h-5" style={{ color: 'hsl(var(--primary))' }} />
-                  </div>
-                  <div>
-                    <h2 className="text-xl font-bold text-foreground">Reset your password</h2>
-                    <p className="text-xs text-muted-foreground">We'll send a reset link to your email</p>
-                  </div>
-                </div>
-
-                {resetError && (
-                  <div className="flex items-center gap-2 p-3 rounded-lg mb-4" style={{ background: 'hsl(0 84% 60% / 0.1)', border: '1px solid hsl(0 84% 60% / 0.3)' }}>
-                    <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
-                    <p className="text-sm text-destructive">{resetError}</p>
-                  </div>
-                )}
-
-                <form onSubmit={handleForgotPassword} className="space-y-4">
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-1.5">Email Address</label>
-                    <input
-                      type="email"
-                      value={forgotEmail}
-                      onChange={(e) => setForgotEmail(e.target.value)}
-                      placeholder="admin@rydex.ng"
-                      className="w-full px-3 py-3 text-sm rounded-lg bg-background text-foreground placeholder:text-muted-foreground border border-input focus:outline-none transition-colors"
-                      onFocus={(e) => (e.target.style.borderColor = 'hsl(var(--primary))')}
-                      onBlur={(e) => (e.target.style.borderColor = 'hsl(var(--input))')}
-                      autoComplete="email"
-                    />
-                  </div>
-                  <button
-                    type="submit"
-                    disabled={isSendingReset}
-                    className="w-full py-3 rounded-lg font-semibold text-sm text-primary-foreground transition-opacity hover:opacity-90 disabled:opacity-60 flex items-center justify-center gap-2"
-                    style={{ background: 'hsl(var(--primary))' }}
-                  >
-                    {isSendingReset && <Loader2 className="w-4 h-4 animate-spin" />}
-                    {isSendingReset ? 'Sending…' : 'Send Reset Link'}
-                  </button>
-                </form>
-              </>
-            )}
-
-            {/* ── VIEW: FORGOT SENT ── */}
-            {view === 'forgot-sent' && (
-              <div className="text-center py-4">
-                <div className="w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4"
-                  style={{ background: 'hsl(142 71% 45% / 0.15)' }}>
-                  <CheckCircle className="w-8 h-8 text-green-500" />
-                </div>
-                <h2 className="text-xl font-bold text-foreground mb-2">Check your email</h2>
-                <p className="text-sm mb-1 text-muted-foreground">
-                  We sent a password reset link to:
-                </p>
-                <p className="text-sm font-semibold mb-5" style={{ color: 'hsl(var(--primary))' }}>
-                  {forgotEmail}
-                </p>
-                <p className="text-xs mb-6 text-muted-foreground">
-                  Click the link in the email to set a new password. The link will expire in 1 hour. Check your spam folder if you don't see it.
-                </p>
-                <button
-                  onClick={() => setView('login')}
-                  className="text-sm hover:underline transition-colors"
-                  style={{ color: 'hsl(var(--primary))' }}
-                >
-                  ← Back to sign in
-                </button>
-              </div>
-            )}
-          </div>
-
-          <p className="text-center mt-4 text-xs text-muted-foreground">
-            Authorised personnel only. All access is logged and monitored.
-          </p>
-        </div>
+      {/* ── Right 50%: Monochrome Dithered / Halftone Editorial Visual ── */}
+      <div className="hidden lg:block lg:col-span-6 relative overflow-hidden bg-slate-100">
+        <img
+          src={heroTopdownRoad}
+          alt="CARIM roadside navigation"
+          className="absolute inset-0 w-full h-full object-cover grayscale contrast-150 brightness-105"
+        />
+        {/* Halftone dither dot-grid overlay */}
+        <div
+          className="absolute inset-0 pointer-events-none opacity-35"
+          style={{
+            backgroundImage: 'radial-gradient(#0F1A44 1px, transparent 1px)',
+            backgroundSize: '4px 4px',
+          }}
+        />
       </div>
     </div>
   );

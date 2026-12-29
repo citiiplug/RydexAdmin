@@ -37,11 +37,11 @@ export default function AuthGuard({ children, allowedRoles }: AuthGuardProps) {
         style={{ background: 'hsl(var(--sidebar-background))' }}
       >
         <div className="flex flex-col items-center gap-4">
-          <div className="w-12 h-12 rounded-xl flex items-center justify-center" style={{ background: 'hsl(var(--primary))' }}>
-            <span className="text-white font-black text-lg">RX</span>
+          <div className="w-12 h-12 rounded-xl bg-white/15 flex items-center justify-center">
+            <span className="text-white font-extrabold text-base">CR</span>
           </div>
-          <Loader2 className="w-6 h-6 animate-spin text-amber-500" />
-          <p className="text-sm" style={{ color: 'hsl(220 10% 50%)' }}>
+          <Loader2 className="w-5 h-5 animate-spin text-white/80" />
+          <p className="text-sm text-white/60">
             Verifying session…
           </p>
         </div>
