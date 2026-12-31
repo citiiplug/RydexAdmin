@@ -90,7 +90,7 @@ const sections: PolicySection[] = [
     ],
     bullets: [
       'In the CARIM App: Open your Profile or Dashboard, select "Delete Account", and follow the confirmation steps.',
-      'By Email Request: Visit https://rydex.compellersdigitals.com/delete-account or send a deletion request from your registered email address to info@compellersdigitals.com with the subject "Account Deletion Request — CARIM".',
+      'By Email Request: Visit https://carim.compellersdigitals.com/delete-account or send a deletion request from your registered email address to info@compellersdigitals.com with the subject "Account Deletion Request — CARIM".',
       'Upon verified deletion, we remove or anonymise your personal profile data within 30 days, except where limited transaction or legal compliance records must be retained by law.',
     ],
   },

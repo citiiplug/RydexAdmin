@@ -1017,31 +1017,39 @@ export default function Landing() {
               Verified mechanics, upfront quotes, and secure in-app payments — ready whenever you need roadside help.
             </p>
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mb-10">
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5 sm:gap-4 mb-10">
               {/* App Store */}
-              <button className="group flex items-center gap-3.5 bg-[#0F1A44] hover:bg-[#1C3575] text-white rounded-2xl px-7 py-4 transition-all min-w-[210px] justify-center shadow-[0_12px_28px_-8px_rgba(15,26,68,0.3)]">
-                <svg className="w-7 h-7 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <button
+                type="button"
+                className="group w-full sm:w-auto min-w-[216px] inline-flex items-center justify-center gap-3 bg-[#0F1A44] hover:bg-[#1C3575] text-white rounded-2xl px-6 py-3.5 transition-all shadow-[0_12px_28px_-8px_rgba(15,26,68,0.3)]"
+              >
+                <svg className="w-6 h-6 -mt-0.5 flex-shrink-0" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                   <path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.8-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z" />
                 </svg>
-                <div className="text-left leading-tight">
-                  <div className="text-[11px] text-white/70 font-medium">Download on the</div>
-                  <div className="text-base font-bold tracking-tight">App Store</div>
+                <div className="flex flex-col items-start text-left leading-tight">
+                  <span className="text-[11px] text-white/75 font-medium">Download on the</span>
+                  <span className="text-[15px] font-bold tracking-tight">App Store</span>
                 </div>
               </button>
 
               {/* Google Play */}
-              <button className="group flex items-center gap-3.5 bg-white hover:bg-slate-50 text-[#0F1A44] border border-slate-200 rounded-2xl px-7 py-4 transition-all min-w-[210px] justify-center shadow-sm">
-                <svg className="w-7 h-7 flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+              <a
+                href="https://play.google.com/store/apps/details?id=com.rydex.app&pcampaignid=web_share"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="group w-full sm:w-auto min-w-[216px] inline-flex items-center justify-center gap-3 bg-white hover:bg-slate-50 text-[#0F1A44] border border-slate-200 rounded-2xl px-6 py-3.5 transition-all shadow-sm"
+              >
+                <svg className="w-6 h-6 flex-shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                   <path fill="#4285F4" d="M3.61 1.814L13.793 12 3.61 22.186a1.75 1.75 0 0 1-.61-1.335V3.149c0-.517.224-.998.61-1.335z" />
                   <path fill="#34A853" d="M17.213 8.58l-3.42 3.42L3.61 1.814c.426-.369 1.042-.436 1.577-.129L17.213 8.58z" />
                   <path fill="#FBBC05" d="M20.608 10.525c.523.3.842.86.842 1.475s-.32 1.175-.842 1.475l-3.395 1.945L13.793 12l3.42-3.42 3.395 1.945z" />
                   <path fill="#EA4335" d="M13.793 12l3.42 3.42-12.026 6.895c-.535.307-1.151.24-1.577-.129L13.793 12z" />
                 </svg>
-                <div className="text-left leading-tight">
-                  <div className="text-[11px] text-slate-500 font-medium">Get it on</div>
-                  <div className="text-base font-bold tracking-tight">Google Play</div>
+                <div className="flex flex-col items-start text-left leading-tight">
+                  <span className="text-[11px] text-slate-500 font-medium">Get it on</span>
+                  <span className="text-[15px] font-bold tracking-tight">Google Play</span>
                 </div>
-              </button>
+              </a>
             </div>
 
             <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2.5 text-xs text-slate-500 font-medium pt-6 border-t border-slate-200/80 max-w-md mx-auto">
